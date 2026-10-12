@@ -2,7 +2,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore">
-    <ScrollViewer VerticalScrollBarVisibility="Auto"
+    <ScrollViewer ScrollViewer.ScrollChanged="IntakeScrollViewer_OnScrollChanged"
+                  VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
         <StackPanel>
             <Grid Margin="0,0,0,20">
@@ -317,12 +318,18 @@
                                                  MaxLength="128"
                                                  Tag="{Binding}"
                                                  PreviewKeyDown="DeviceEntry_OnPreviewKeyDown"
+                                                 TextChanged="CatalogField_OnTextChanged"
+                                                 LostKeyboardFocus="CatalogField_OnLostKeyboardFocus"
+                                                 ToolTip="Type 2 or more characters to see matching part numbers from the model catalog"
                                                  automation:AutomationProperties.Name="Part number" />
                                         <TextBox Grid.Column="6"
                                                  Text="{Binding ModelName, UpdateSourceTrigger=PropertyChanged}"
                                                  MaxLength="128"
                                                  Tag="{Binding}"
                                                  PreviewKeyDown="DeviceEntry_OnPreviewKeyDown"
+                                                 TextChanged="CatalogField_OnTextChanged"
+                                                 LostKeyboardFocus="CatalogField_OnLostKeyboardFocus"
+                                                 ToolTip="Type 2 or more characters to see matching models from the model catalog"
                                                  automation:AutomationProperties.Name="Common model name" />
                                         <TextBox Grid.Column="8"
                                                  Text="{Binding SerialNumber, UpdateSourceTrigger=PropertyChanged}"
@@ -643,6 +650,75 @@
                     </Border>
                 </StackPanel>
             </Border>
+
+            <!-- Shared catalog suggestion list for the Part number and Model name fields.
+                 Items are not focusable so typing stays in the field; Up/Down choose,
+                 Enter or a click applies both values, Esc dismisses. -->
+            <Popup x:Name="CatalogSuggestionPopup"
+                   AllowsTransparency="True"
+                   Focusable="False"
+                   StaysOpen="True"
+                   Placement="Bottom">
+                <Border Margin="0,4,0,0"
+                        Padding="4"
+                        Background="{DynamicResource SurfaceSecondaryBrush}"
+                        BorderBrush="{DynamicResource BorderStrongBrush}"
+                        BorderThickness="1"
+                        CornerRadius="{StaticResource RadiusMedium}">
+                    <StackPanel>
+                        <TextBlock Text="Model catalog matches — ↑/↓ then Enter, or click"
+                                   Margin="6,2,6,4"
+                                   Style="{StaticResource CaptionTextStyle}" />
+                        <ListBox x:Name="CatalogSuggestionList"
+                                 Focusable="False"
+                                 MaxHeight="260"
+                                 MinWidth="280"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 PreviewMouseLeftButtonDown="CatalogSuggestionList_OnPreviewMouseLeftButtonDown"
+                                 automation:AutomationProperties.Name="Model catalog suggestions">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="Focusable" Value="False" />
+                                    <Setter Property="Cursor" Value="Hand" />
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem">
+                                                <Border x:Name="ItemBorder"
+                                                        Padding="8,6"
+                                                        CornerRadius="4"
+                                                        Background="Transparent">
+                                                    <ContentPresenter />
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource HoverSurfaceBrush}" />
+                                                    </Trigger>
+                                                    <Trigger Property="IsSelected" Value="True">
+                                                        <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource SelectionBrush}" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding ModelName}"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <TextBlock Text="{Binding PartNumber}"
+                                                   Style="{StaticResource CaptionTextStyle}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
+                </Border>
+            </Popup>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

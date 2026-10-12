@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using EquipmentTracking.App.Models;
+using EquipmentTracking.App.Services;
 using EquipmentTracking.App.ViewModels;
 
 namespace EquipmentTracking.App.Views;
@@ -18,6 +19,9 @@ public partial class IntakeView : UserControl
     private DateTime _scanStartedUtc;
     private int _previousScanLength;
     private bool _autoSubmitting;
+    private TextBox? _catalogTarget;
+    private int _catalogRequestVersion;
+    private bool _applyingCatalogSuggestion;
 
     public IntakeView()
     {
@@ -67,6 +71,7 @@ public partial class IntakeView : UserControl
     {
         _scanIdleTimer.Stop();
         _pendingScanBox = null;
+        CloseCatalogSuggestions();
         DetachViewModel();
     }
 
@@ -101,6 +106,13 @@ public partial class IntakeView : UserControl
 
     private async void DeviceEntry_OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (CatalogSuggestionPopup.IsOpen &&
+            ReferenceEquals(sender, _catalogTarget) &&
+            HandleCatalogSuggestionKey(e))
+        {
+            return;
+        }
+
         if (e.Key != Key.Enter ||
             sender is not TextBox textBox ||
             textBox.Tag is not DeviceEntryRow entry ||
@@ -187,6 +199,132 @@ public partial class IntakeView : UserControl
             _autoSubmitting = false;
             _previousScanLength = 0;
         }
+    }
+
+    private async void CatalogField_OnTextChanged(object sender, TextChangedEventArgs e)
+    {
+        var viewModel = _viewModel;
+        // Only operator typing opens suggestions; values filled by a scan or by
+        // applying a suggestion are left alone.
+        if (_applyingCatalogSuggestion ||
+            viewModel is null ||
+            sender is not TextBox { IsKeyboardFocusWithin: true } textBox ||
+            textBox.Tag is not DeviceEntryRow entry)
+        {
+            return;
+        }
+
+        var field = Grid.GetColumn(textBox) == 4
+            ? CatalogSuggestionField.PartNumber
+            : CatalogSuggestionField.ModelName;
+        var version = ++_catalogRequestVersion;
+        var suggestions = await viewModel.GetCatalogSuggestionsAsync(entry, field, textBox.Text);
+        if (version != _catalogRequestVersion || !textBox.IsKeyboardFocusWithin)
+        {
+            return;
+        }
+
+        if (suggestions.Count == 0)
+        {
+            CloseCatalogSuggestions();
+            return;
+        }
+
+        _catalogTarget = textBox;
+        CatalogSuggestionList.ItemsSource = suggestions;
+        CatalogSuggestionList.SelectedIndex = -1;
+        CatalogSuggestionPopup.PlacementTarget = textBox;
+        CatalogSuggestionPopup.IsOpen = true;
+    }
+
+    private void CatalogField_OnLostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (ReferenceEquals(sender, _catalogTarget))
+        {
+            CloseCatalogSuggestions();
+        }
+    }
+
+    private void CatalogSuggestionList_OnPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (ItemsControl.ContainerFromElement(CatalogSuggestionList, e.OriginalSource as DependencyObject)
+                is ListBoxItem { DataContext: ModelCatalogEntry suggestion })
+        {
+            e.Handled = true;
+            ApplyCatalogSuggestion(suggestion);
+        }
+    }
+
+    private void IntakeScrollViewer_OnScrollChanged(object sender, ScrollChangedEventArgs e)
+    {
+        // The popup does not follow its field when the page scrolls.
+        if (ReferenceEquals(e.OriginalSource, sender))
+        {
+            CloseCatalogSuggestions();
+        }
+    }
+
+    private bool HandleCatalogSuggestionKey(KeyEventArgs e)
+    {
+        var count = CatalogSuggestionList.Items.Count;
+        switch (e.Key)
+        {
+            case Key.Down:
+                CatalogSuggestionList.SelectedIndex = Math.Min(CatalogSuggestionList.SelectedIndex + 1, count - 1);
+                CatalogSuggestionList.ScrollIntoView(CatalogSuggestionList.SelectedItem);
+                e.Handled = true;
+                return true;
+            case Key.Up:
+                CatalogSuggestionList.SelectedIndex = Math.Max(CatalogSuggestionList.SelectedIndex - 1, 0);
+                CatalogSuggestionList.ScrollIntoView(CatalogSuggestionList.SelectedItem);
+                e.Handled = true;
+                return true;
+            case Key.Escape:
+                CloseCatalogSuggestions();
+                e.Handled = true;
+                return true;
+            case Key.Enter when CatalogSuggestionList.SelectedItem is ModelCatalogEntry suggestion:
+                e.Handled = true;
+                ApplyCatalogSuggestion(suggestion);
+                return true;
+            case Key.Tab:
+            case Key.Enter:
+                // Enter with no highlighted suggestion keeps its normal Add/Update behavior.
+                CloseCatalogSuggestions();
+                return false;
+            default:
+                return false;
+        }
+    }
+
+    private void ApplyCatalogSuggestion(ModelCatalogEntry suggestion)
+    {
+        var target = _catalogTarget;
+        CloseCatalogSuggestions();
+        if (target?.Tag is not DeviceEntryRow entry || _viewModel is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _applyingCatalogSuggestion = true;
+            _viewModel.ApplyCatalogSuggestion(entry, suggestion);
+        }
+        finally
+        {
+            _applyingCatalogSuggestion = false;
+        }
+
+        target.CaretIndex = target.Text.Length;
+    }
+
+    private void CloseCatalogSuggestions()
+    {
+        _catalogRequestVersion++;
+        _catalogTarget = null;
+        CatalogSuggestionPopup.IsOpen = false;
+        CatalogSuggestionList.ItemsSource = null;
     }
 
     private static bool LooksScannerFormatted(string value)

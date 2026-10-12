@@ -16,7 +16,13 @@ public sealed class DashboardViewModel : ObservableObject
         "#B07AA1", "#EDC948", "#9C755F", "#FF9DA7", "#7F8C8D"
     ];
 
+    public const string AllRecordsFilter = "All records";
+    public const string ReadyForPickupFilter = "Ready for pickup";
+    public const string OldFilter = "15+ days in shop";
+    public const string TooOldFilter = "29+ days in shop";
+
     private readonly DatabaseService _database;
+    private readonly SettingsService _settings;
     private readonly TransactionWorkflowService _workflow;
     private readonly AdobeService _adobe;
     private readonly PrintJobService _printJobs;
@@ -32,6 +38,14 @@ public sealed class DashboardViewModel : ObservableObject
     private string _searchQuery = string.Empty;
     private string _selectedChartMetric = "Status";
     private string _selectedTransactionScope = "Active 1297s";
+    private string _selectedQuickFilter = AllRecordsFilter;
+    private string? _selectedSavedSearch;
+    private string _appliedQuery = string.Empty;
+    private DashboardRecordFilter _appliedFilter = DashboardRecordFilter.All;
+    private CancellationTokenSource? _liveSearchCts;
+    private int _loadVersion;
+    private bool _liveSearchDeferred;
+    private bool _isChartCollapsed;
     private bool _isBusy;
 
     public DashboardViewModel(
@@ -42,9 +56,11 @@ public sealed class DashboardViewModel : ObservableObject
         RecordCodeService recordCodes,
         StatusService status,
         FileLogger logger,
-        TransactionDocumentService documents)
+        TransactionDocumentService documents,
+        SettingsService settings)
     {
         _database = database;
+        _settings = settings;
         _workflow = workflow;
         _adobe = adobe;
         _printJobs = printJobs;
@@ -65,9 +81,109 @@ public sealed class DashboardViewModel : ObservableObject
             () => !IsBusy && !IsArchiveView && SelectedTransaction is { IsArchived: false });
         DocumentsCommand = new AsyncRelayCommand(ShowDocumentsAsync,
             () => !IsBusy && SelectedTransaction is not null);
+        ClearSearchCommand = new RelayCommand(ClearSearch, () => HasSearchQuery);
+        SaveSearchCommand = new AsyncRelayCommand(SaveCurrentSearchAsync, CanSaveCurrentSearch);
+        RemoveSavedSearchCommand = new AsyncRelayCommand(
+            RemoveSelectedSavedSearchAsync,
+            () => SelectedSavedSearch is not null);
+        ToggleChartCommand = new AsyncRelayCommand(ToggleChartAsync);
+        _isChartCollapsed = _settings.Current.DashboardChartCollapsed;
+        ReloadSavedSearches();
     }
 
     public IReadOnlyList<string> TransactionScopes { get; } = ["Active 1297s", "Archive"];
+    public IReadOnlyList<string> QuickFilters { get; } = [AllRecordsFilter, ReadyForPickupFilter, OldFilter, TooOldFilter];
+    public ObservableCollection<string> SavedSearches { get; } = [];
+    public RelayCommand ClearSearchCommand { get; }
+    public AsyncRelayCommand SaveSearchCommand { get; }
+    public AsyncRelayCommand RemoveSavedSearchCommand { get; }
+    public AsyncRelayCommand ToggleChartCommand { get; }
+
+    // Technicians can fold away Device distribution so the 1297 table gets the
+    // full width; the choice is saved with this workstation's settings.
+    public bool IsChartCollapsed
+    {
+        get => _isChartCollapsed;
+        private set
+        {
+            if (SetProperty(ref _isChartCollapsed, value))
+            {
+                OnPropertyChanged(nameof(IsChartVisible));
+            }
+        }
+    }
+
+    public bool IsChartVisible => !IsChartCollapsed;
+
+    // Suggested next step for the selected record (shown above the table). It
+    // only points at existing commands and their shortcuts; nothing runs on its own.
+    public bool HasNextStep => SelectedTransaction is not null;
+
+    public string NextStepMessage
+    {
+        get
+        {
+            var selected = SelectedTransaction;
+            if (selected is null)
+            {
+                return string.Empty;
+            }
+
+            if (selected.IsArchived)
+            {
+                return $"Ticket {selected.TicketNumber} is archived. Its intake, pickup, and closeout copies are under Documents.";
+            }
+
+            var ready = selected.ReadyForPickupCount;
+            var outstanding = selected.OutstandingDeviceCount;
+            if (ready == 0)
+            {
+                return $"Ticket {selected.TicketNumber}: no devices are ready for pickup yet ({outstanding} still in work).";
+            }
+
+            return ready >= outstanding
+                ? $"Ticket {selected.TicketNumber}: all {outstanding} remaining device(s) are ready for pickup. Use Close out (Alt+C) instead for a full closeout."
+                : $"Ticket {selected.TicketNumber}: {ready} of {outstanding} remaining device(s) are ready for pickup.";
+        }
+    }
+
+    public AsyncRelayCommand? NextStepCommand => SelectedTransaction switch
+    {
+        null => null,
+        { IsArchived: true } => DocumentsCommand,
+        { ReadyForPickupCount: > 0 } => PartialPickupCommand,
+        _ => null
+    };
+
+    public string NextStepActionLabel => NextStepCommand == DocumentsCommand
+        ? "Documents (Alt+D)"
+        : NextStepCommand == PartialPickupCommand ? "Start pickup (Alt+P)" : string.Empty;
+
+    public bool HasNextStepAction => NextStepCommand is not null;
+
+    private async Task ToggleChartAsync()
+    {
+        var collapsed = !IsChartCollapsed;
+        IsChartCollapsed = collapsed;
+        try
+        {
+            var updated = _settings.Current.Clone();
+            updated.DashboardChartCollapsed = collapsed;
+            await _settings.SaveAsync(updated);
+        }
+        catch (Exception ex)
+        {
+            // The panel still toggles for this session; only the remembered choice failed.
+            _logger.Warning($"Dashboard chart preference could not be saved: {ex.GetType().Name}.");
+        }
+    }
+
+    // The pause after the last keystroke before Dashboard reloads. Keeping this
+    // short feels live while preventing one database query per scanner character.
+    public TimeSpan LiveSearchDelay { get; set; } = TimeSpan.FromMilliseconds(250);
+
+    // The most recently started live search; exposed so tests can await it.
+    public Task LiveSearchTask { get; private set; } = Task.CompletedTask;
     public IReadOnlyList<string> ChartMetrics { get; } = ["Model", "Customer", "Status"];
     public ObservableCollection<RecentTransactionItem> Transactions { get; } = [];
     public ObservableCollection<PieChartSlice> ChartSlices { get; } = [];
@@ -81,8 +197,23 @@ public sealed class DashboardViewModel : ObservableObject
 
     public int ActiveDeviceCount { get => _activeDeviceCount; private set => SetProperty(ref _activeDeviceCount, value); }
     public int ReturnedTodayCount { get => _returnedTodayCount; private set => SetProperty(ref _returnedTodayCount, value); }
-    public int ActiveTransactionCount { get => _activeTransactionCount; private set => SetProperty(ref _activeTransactionCount, value); }
-    public int ArchivedTransactionCount { get => _archivedTransactionCount; private set => SetProperty(ref _archivedTransactionCount, value); }
+    public int ActiveTransactionCount
+    {
+        get => _activeTransactionCount;
+        private set
+        {
+            if (SetProperty(ref _activeTransactionCount, value)) OnPropertyChanged(nameof(ResultCountText));
+        }
+    }
+
+    public int ArchivedTransactionCount
+    {
+        get => _archivedTransactionCount;
+        private set
+        {
+            if (SetProperty(ref _archivedTransactionCount, value)) OnPropertyChanged(nameof(ResultCountText));
+        }
+    }
 
     public bool HasTransactions => Transactions.Count > 0;
     public bool HasNoTransactions => !HasTransactions;
@@ -92,8 +223,92 @@ public sealed class DashboardViewModel : ObservableObject
     public string SearchQuery
     {
         get => _searchQuery;
-        set => SetProperty(ref _searchQuery, value ?? string.Empty);
+        set
+        {
+            if (!SetProperty(ref _searchQuery, value ?? string.Empty))
+            {
+                return;
+            }
+
+            OnPropertyChanged(nameof(HasSearchQuery));
+            if (_selectedSavedSearch is not null &&
+                !string.Equals(_selectedSavedSearch, _searchQuery.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                _selectedSavedSearch = null;
+                OnPropertyChanged(nameof(SelectedSavedSearch));
+                RemoveSavedSearchCommand.RaiseCanExecuteChanged();
+            }
+
+            ClearSearchCommand.RaiseCanExecuteChanged();
+            SaveSearchCommand.RaiseCanExecuteChanged();
+            ScheduleLiveSearch();
+        }
     }
+
+    public bool HasSearchQuery => SearchQuery.Length > 0;
+
+    public string SelectedQuickFilter
+    {
+        get => _selectedQuickFilter;
+        set
+        {
+            var normalized = QuickFilters.FirstOrDefault(filter =>
+                string.Equals(filter, value, StringComparison.OrdinalIgnoreCase)) ?? AllRecordsFilter;
+            if (SetProperty(ref _selectedQuickFilter, normalized))
+            {
+                CancelPendingLiveSearch();
+                StartLiveSearch(TimeSpan.Zero);
+            }
+        }
+    }
+
+    // Ready-for-pickup and age filters only describe open records, so Archive always shows all.
+    public bool IsQuickFilterEnabled => !IsArchiveView;
+
+    public string QuickFilterDescription =>
+        "Ready for pickup: active 1297s with at least one device ready. " +
+        $"{OldFilter} / {TooOldFilter}: active 1297s open at least that many days, oldest first.";
+
+    public string? SelectedSavedSearch
+    {
+        get => _selectedSavedSearch;
+        set
+        {
+            if (!SetProperty(ref _selectedSavedSearch, value))
+            {
+                return;
+            }
+
+            RemoveSavedSearchCommand.RaiseCanExecuteChanged();
+            if (value is not null)
+            {
+                SearchQuery = value;
+            }
+        }
+    }
+
+    public string ResultCountText
+    {
+        get
+        {
+            var shown = Transactions.Count;
+            var total = Math.Max(shown, IsArchiveView ? ArchivedTransactionCount : ActiveTransactionCount);
+            var noun = total == 1 ? "record" : "records";
+            return _appliedQuery.Length > 0 || _appliedFilter != DashboardRecordFilter.All
+                ? $"{shown} of {total} {noun}"
+                : $"{shown} {(shown == 1 ? "record" : "records")}";
+        }
+    }
+
+    private DashboardRecordFilter EffectiveRecordFilter => IsArchiveView
+        ? DashboardRecordFilter.All
+        : SelectedQuickFilter switch
+        {
+            ReadyForPickupFilter => DashboardRecordFilter.ReadyForPickup,
+            OldFilter => DashboardRecordFilter.Old,
+            TooOldFilter => DashboardRecordFilter.TooOld,
+            _ => DashboardRecordFilter.All
+        };
 
     public string SelectedTransactionScope
     {
@@ -106,7 +321,9 @@ public sealed class DashboardViewModel : ObservableObject
                 OnPropertyChanged(nameof(CloseoutAvailabilityMessage));
                 CloseoutSelectedCommand.RaiseCanExecuteChanged();
                 PartialPickupCommand.RaiseCanExecuteChanged();
-                _ = LoadTransactionsAsync();
+                OnPropertyChanged(nameof(IsQuickFilterEnabled));
+                CancelPendingLiveSearch();
+                StartLiveSearch(TimeSpan.Zero);
             }
         }
     }
@@ -182,6 +399,11 @@ public sealed class DashboardViewModel : ObservableObject
                 DocumentsCommand.RaiseCanExecuteChanged();
                 OnPropertyChanged(nameof(CloseoutAvailabilityMessage));
                 OnPropertyChanged(nameof(PrintAvailabilityMessage));
+                OnPropertyChanged(nameof(HasNextStep));
+                OnPropertyChanged(nameof(NextStepMessage));
+                OnPropertyChanged(nameof(NextStepCommand));
+                OnPropertyChanged(nameof(NextStepActionLabel));
+                OnPropertyChanged(nameof(HasNextStepAction));
             }
         }
     }
@@ -202,8 +424,166 @@ public sealed class DashboardViewModel : ObservableObject
                 DocumentsCommand.RaiseCanExecuteChanged();
                 OnPropertyChanged(nameof(CloseoutAvailabilityMessage));
                 OnPropertyChanged(nameof(PrintAvailabilityMessage));
+
+                // Text typed while another Dashboard operation was running is
+                // searched as soon as that operation finishes.
+                if (!value && _liveSearchDeferred)
+                {
+                    _liveSearchDeferred = false;
+                    StartLiveSearch(TimeSpan.Zero);
+                }
             }
         }
+    }
+
+    private void ScheduleLiveSearch()
+    {
+        CancelPendingLiveSearch();
+
+        // A complete printed QR code is resolved by the exact-record search,
+        // which can also switch between Active and Archive.
+        if (_recordCodes.TryParse(SearchQuery, out _))
+        {
+            return;
+        }
+
+        StartLiveSearch(LiveSearchDelay);
+    }
+
+    private void StartLiveSearch(TimeSpan delay)
+    {
+        var cancellation = new CancellationTokenSource();
+        _liveSearchCts = cancellation;
+        LiveSearchTask = RunLiveSearchAsync(delay, cancellation.Token);
+    }
+
+    private void CancelPendingLiveSearch()
+    {
+        _liveSearchDeferred = false;
+        if (_liveSearchCts is null)
+        {
+            return;
+        }
+
+        _liveSearchCts.Cancel();
+        _liveSearchCts.Dispose();
+        _liveSearchCts = null;
+    }
+
+    private async Task RunLiveSearchAsync(TimeSpan delay, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (delay > TimeSpan.Zero)
+            {
+                await Task.Delay(delay, cancellationToken);
+            }
+
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return;
+            }
+
+            if (IsBusy)
+            {
+                _liveSearchDeferred = true;
+                return;
+            }
+
+            await LoadTransactionsAsync();
+        }
+        catch (OperationCanceledException)
+        {
+            // A newer keystroke replaced this search.
+        }
+        catch (Exception ex)
+        {
+            // Never interrupt typing with a dialog; Enter/Search still reports details.
+            _logger.Warning($"Dashboard live search failed: {ex.GetType().Name}.");
+            _status.Message = "Dashboard search failed. Press Enter to retry and see details.";
+        }
+    }
+
+    private void ClearSearch()
+    {
+        if (!HasSearchQuery)
+        {
+            return;
+        }
+
+        SearchQuery = string.Empty;
+        CancelPendingLiveSearch();
+        StartLiveSearch(TimeSpan.Zero);
+        _status.Message = "Search cleared.";
+    }
+
+    private bool CanSaveCurrentSearch()
+    {
+        var query = SearchQuery.Trim();
+        return query.Length > 0 &&
+               query.Length <= AppSettings.MaximumSavedDashboardSearchLength &&
+               SavedSearches.Count < AppSettings.MaximumSavedDashboardSearches &&
+               !SavedSearches.Contains(query, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private async Task SaveCurrentSearchAsync()
+    {
+        if (!CanSaveCurrentSearch())
+        {
+            return;
+        }
+
+        var query = SearchQuery.Trim();
+        try
+        {
+            await PersistSavedSearchesAsync(SavedSearches.Append(query).ToList());
+            SelectedSavedSearch = SavedSearches.FirstOrDefault(item =>
+                string.Equals(item, query, StringComparison.OrdinalIgnoreCase));
+            _status.Message = $"Saved search \"{query}\".";
+        }
+        catch (Exception ex) { ShowError("Save search", ex); }
+    }
+
+    private async Task RemoveSelectedSavedSearchAsync()
+    {
+        var selected = SelectedSavedSearch;
+        if (selected is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await PersistSavedSearchesAsync(SavedSearches
+                .Where(item => !string.Equals(item, selected, StringComparison.OrdinalIgnoreCase))
+                .ToList());
+            _status.Message = $"Removed saved search \"{selected}\".";
+        }
+        catch (Exception ex) { ShowError("Remove saved search", ex); }
+    }
+
+    private async Task PersistSavedSearchesAsync(List<string> searches)
+    {
+        var updated = _settings.Current.Clone();
+        updated.SavedDashboardSearches = searches;
+        await _settings.SaveAsync(updated);
+        ReloadSavedSearches();
+    }
+
+    private void ReloadSavedSearches()
+    {
+        var selected = _selectedSavedSearch;
+        SavedSearches.Clear();
+        foreach (var search in _settings.Current.SavedDashboardSearches)
+        {
+            SavedSearches.Add(search);
+        }
+
+        _selectedSavedSearch = SavedSearches.FirstOrDefault(item =>
+            string.Equals(item, selected, StringComparison.OrdinalIgnoreCase));
+        OnPropertyChanged(nameof(SelectedSavedSearch));
+        RemoveSavedSearchCommand.RaiseCanExecuteChanged();
+        SaveSearchCommand.RaiseCanExecuteChanged();
     }
 
     private async Task PartialPickupSelectedAsync()
@@ -278,12 +658,20 @@ public sealed class DashboardViewModel : ObservableObject
         try
         {
             IsBusy = true;
+            CancelPendingLiveSearch();
             if (_recordCodes.TryParse(SearchQuery, out var recordId))
             {
                 SearchQuery = recordId;
                 var exactTransaction = await _database.GetTransactionByIdAsync(recordId);
                 if (exactTransaction is not null)
                 {
+                    // A scanned record must be visible even if a quick filter would hide it.
+                    if (!string.Equals(_selectedQuickFilter, AllRecordsFilter, StringComparison.Ordinal))
+                    {
+                        _selectedQuickFilter = AllRecordsFilter;
+                        OnPropertyChanged(nameof(SelectedQuickFilter));
+                    }
+
                     var requiredScope = exactTransaction.IsArchived ? "Archive" : "Active 1297s";
                     if (!string.Equals(
                             _selectedTransactionScope,
@@ -294,6 +682,7 @@ public sealed class DashboardViewModel : ObservableObject
                         OnPropertyChanged(nameof(SelectedTransactionScope));
                         OnPropertyChanged(nameof(IsArchiveView));
                         OnPropertyChanged(nameof(CloseoutAvailabilityMessage));
+                        OnPropertyChanged(nameof(IsQuickFilterEnabled));
                         CloseoutSelectedCommand.RaiseCanExecuteChanged();
                     }
                 }
@@ -315,13 +704,29 @@ public sealed class DashboardViewModel : ObservableObject
 
     private async Task LoadTransactionsAsync()
     {
+        // Loads can overlap (live typing, Refresh, scope changes). Only the most
+        // recently started load may replace the visible rows.
+        var version = ++_loadVersion;
+        var query = SearchQuery;
+        var filter = EffectiveRecordFilter;
+        var results = await _database.SearchTransactionsAsync(
+            query,
+            IsArchiveView,
+            filter);
+        if (version != _loadVersion)
+        {
+            return;
+        }
+
         var selectedTransactionId = SelectedTransaction?.TransactionId;
-        var results = await _database.SearchTransactionsAsync(SearchQuery, IsArchiveView);
+        _appliedQuery = query.Trim();
+        _appliedFilter = filter;
         Transactions.Clear();
         foreach (var item in results) Transactions.Add(item);
 
         OnPropertyChanged(nameof(HasTransactions));
         OnPropertyChanged(nameof(HasNoTransactions));
+        OnPropertyChanged(nameof(ResultCountText));
 
         SelectedTransaction = string.IsNullOrWhiteSpace(selectedTransactionId)
             ? null

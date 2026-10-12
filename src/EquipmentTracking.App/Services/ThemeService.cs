@@ -78,14 +78,48 @@ public sealed class ThemeService
             ["ButtonTextOnAccentBrush"] = "#FFFFFF"
         };
 
-    public IReadOnlyList<string> AvailableThemes { get; } = ["Dark", "Light", "System"];
+    // Neutral charcoal dark palette with a teal accent; same layout and controls as Dark.
+    private static readonly IReadOnlyDictionary<string, string> GraphiteColors =
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["AppBackgroundBrush"] = "#121417",
+            ["NavigationBackgroundBrush"] = "#181B20",
+            ["SurfaceBrush"] = "#1E2228",
+            ["SurfaceSecondaryBrush"] = "#252A31",
+            ["SurfaceTertiaryBrush"] = "#2E343C",
+            ["InputSurfaceBrush"] = "#16191E",
+            ["HoverSurfaceBrush"] = "#2A3038",
+            ["BorderNeutralBrush"] = "#3A414B",
+            ["BorderStrongBrush"] = "#56606C",
+            ["TextPrimaryBrush"] = "#F2F4F5",
+            ["TextSecondaryBrush"] = "#C5CBD2",
+            ["TextMutedBrush"] = "#9AA3AD",
+            ["TextDisabledBrush"] = "#78818B",
+            ["AccentBrush"] = "#4FD1C5",
+            ["AccentFillBrush"] = "#0F766E",
+            ["AccentHoverBrush"] = "#115E59",
+            ["AccentPressedBrush"] = "#134E4A",
+            ["AccentLightBrush"] = "#12302E",
+            ["SelectionBrush"] = "#1D3B3A",
+            ["SameTransactionBrush"] = "#183331",
+            ["FocusBrush"] = "#5EEAD4",
+            ["SuccessBrush"] = "#6BD68A",
+            ["SuccessSurfaceBrush"] = "#183324",
+            ["WarningBrush"] = "#F5B65A",
+            ["WarningSurfaceBrush"] = "#3A2C17",
+            ["DangerBrush"] = "#FF8A80",
+            ["DangerSurfaceBrush"] = "#3D2224",
+            ["InfoBrush"] = "#67C8FF",
+            ["InfoSurfaceBrush"] = "#13304A",
+            ["OverlayBrush"] = "#A6000000",
+            ["ButtonTextOnAccentBrush"] = "#FFFFFF"
+        };
+
+    public IReadOnlyList<string> AvailableThemes { get; } = ["Dark", "Graphite", "Light", "System"];
 
     public void Apply(string? themeName)
     {
         var normalized = Normalize(themeName);
-        var useDarkPalette = normalized == "Dark" ||
-                             (normalized == "System" && IsWindowsDarkMode());
-
         Application.Current.ThemeMode = normalized switch
         {
             "Light" => ThemeMode.Light,
@@ -93,7 +127,18 @@ public sealed class ThemeService
             _ => ThemeMode.Dark
         };
 
-        ApplyColors(useDarkPalette ? DarkColors : LightColors);
+        ApplyColors(PaletteFor(normalized, IsWindowsDarkMode));
+    }
+
+    public static IReadOnlyDictionary<string, string> PaletteFor(string normalizedTheme, Func<bool> isWindowsDarkMode)
+    {
+        return normalizedTheme switch
+        {
+            "Graphite" => GraphiteColors,
+            "Light" => LightColors,
+            "System" => isWindowsDarkMode() ? DarkColors : LightColors,
+            _ => DarkColors
+        };
     }
 
     public static string Normalize(string? value)
@@ -101,6 +146,7 @@ public sealed class ThemeService
         return value?.Trim().ToLowerInvariant() switch
         {
             "light" => "Light",
+            "graphite" => "Graphite",
             "system" => "System",
             _ => "Dark"
         };

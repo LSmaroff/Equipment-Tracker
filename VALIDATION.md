@@ -1,4 +1,66 @@
-# Validation report — 0.9.6-alpha.1
+# Validation report — 0.9.10-alpha.1
+
+## Windows release gate verified for 0.9.10 — 2026-10-12
+
+The canonical `.\scripts\build-release.ps1 -AllowUnsignedPilotBuild` command passed with exit code 0 in 72 seconds: 194 tests passed, 0 failed, 0 skipped; repository validation, both dependency audits, offline-runtime review, both publish modes, and MSI creation passed. Full output: `artifacts/validation/release-0.9.10-gate.log`. Change from 0.9.9: day-range-only legend, hover, and filter labels; the 50-record scenario passed unchanged.
+
+Application `0.9.10-alpha.1`, file/assembly `0.9.10.1` / `0.9.10.0`, MSI `0.9.10`, schema 6. Manifest created `2026-10-12T00:41:53.3423330-06:00`, `UNSIGNED SYNTHETIC-DATA PILOT ONLY`.
+
+- EXE: 70,348,320 bytes; SHA-256 `1ad61055f74039957381978a52b5f166fdf6dbdf94a2709661fb9fe3e575819f`.
+- MSI: 58,191,511 bytes; SHA-256 `a58ed39ed212293880b67281064341d567658438859f4f17ae3e9e7d618006c7`.
+- Manifest: SHA-256 `ea78a1f4d7cb848e0d22cafd2848a247ad3b4e61c0e6fd5fbbcfd45a9c4fc586`.
+
+Publication authorized by the user on 2026-10-12 as GitHub pre-release `v0.9.10-alpha.1` (source, AI handoff files, MSI, portable EXE, manifest, checksums). No installation or operational-data modification was performed by the assistant.
+
+## Superseded build — 0.9.9-alpha.1 — 2026-10-12
+
+The canonical `.\scripts\build-release.ps1 -AllowUnsignedPilotBuild` command, run through Windows PowerShell, passed with exit code 0 in 72 seconds: 193 tests passed, 0 failed, 0 skipped (25-second test phase); repository validation, both dependency audits, offline-runtime review, both self-contained publish modes, and WiX MSI creation passed. Full output: `artifacts/validation/release-0.9.9-gate.log`. A first attempt stopped at the gate's build-server shutdown step (dotnet exit 1) immediately after a test run; after `dotnet build-server shutdown` the unchanged gate passed.
+
+Application `0.9.9-alpha.1`, file/assembly `0.9.9.1` / `0.9.9.0`, MSI `0.9.9`, schema 6. Manifest created `2026-10-12T00:36:04.0459712-06:00`, tests enabled, `UNSIGNED SYNTHETIC-DATA PILOT ONLY`.
+
+Independent release hashes match `SHA256SUMS.txt`:
+
+- EXE: 70,348,441 bytes; SHA-256 `59734d816c8f4214e9f4bf930ae327eef867a63d97e9048e4b9a6a5d38dfde58`.
+- MSI: 58,199,701 bytes; SHA-256 `7545e91ff4b84cb4ca91e90fd62266747eae0af337d2ec1c8917b2ba57463d20`.
+- Manifest: SHA-256 `958258a7e1abc4f1c36e628d90f60edebaeffd91c9e81b6b75a327dbb4bc6b7e`.
+
+50-record scenario (`FiftyRecordScenarioTests`): 50 synthetic 1297s with ages 0–60 days including 0/7/8/14/15/28/29, 1–4 devices each, partial returns, 8 archived, and inconsistently written part numbers. Verified summary tiles (active/archived records, active devices, picked up today), every row's days open, age band, device/ready/outstanding counts and status list, Ready/Old/Too old filters (oldest-first), archived rows without age, unique short IDs, search by full ID, short ID, ticket, and every serial, model resolution for each part across case/spacing/#ABA variants, next-step per row, ten QR lookups across Active/Archive, result counts, and chip colors in a real off-screen window. Findings fixed before release: active records listed already-returned devices as "Returned" inside the chip (now outstanding statuses only, comma-spaced, full list on hover). A blank strip seen only in single-pass offscreen rendering did not occur in a real window; no product change was made for it.
+
+Not yet published; publication awaits the user's explicit "Publish". No installation or operational-data modification was performed by the assistant.
+
+## Superseded build — 0.9.8-alpha.1 — 2026-10-12
+
+The canonical `.\scripts\build-release.ps1 -AllowUnsignedPilotBuild` command, run through Windows PowerShell, passed with exit code 0 in 72 seconds: 184 tests passed, 0 failed, 0 skipped (25-second test phase); repository validation, both dependency audits, offline-runtime review, both self-contained publish modes, and WiX MSI creation passed. Full output: `artifacts/validation/release-0.9.8-gate.log`. Existing unrelated analyzer warnings remain; checks were not weakened or bypassed.
+
+Application `0.9.8-alpha.1`, file/assembly `0.9.8.1` / `0.9.8.0`, MSI `0.9.8`, schema 6. Manifest created `2026-10-12T00:18:18.3317765-06:00`, tests enabled, `UNSIGNED SYNTHETIC-DATA PILOT ONLY`. The version was advanced from 0.9.7 because a 0.9.7 MSI had already been handed to the user; Windows Installer and the in-app updater refuse same-version packages.
+
+Independent release hashes match `SHA256SUMS.txt`:
+
+- EXE: 70,347,552 bytes; SHA-256 `19b375b3817e369e0487a5de9113448536cdb9bdc3cd1e6b4cc4025520e9113b`.
+- MSI: 58,191,509 bytes; SHA-256 `5138be5f62c7646ce3c684cdf7705b06f2790b7e2c29ac18960fbdafdf5fb7b4`.
+- Manifest: SHA-256 `a6ac3e12b423e9aee4dbddaedbd0b45ec301c459ff10e57e6c4dd542d09802f4`.
+
+New coverage: next-step suggestions (pickup when devices are ready, Documents when archived, none while in work), rendered next-step button, context-menu items and Alt/Ctrl shortcut bindings, chart hide/show persistence and the table taking the chart's width, outstanding-device counts, part-number keys, model-name resolution (catalog by key with most-recent wins, consistent saved-device history, option-suffix fallback only when unambiguous, no prefix guesses), database variant lookups, and in-intake model reuse/backfill that never overwrites or crosses part numbers.
+
+Not yet published; publication awaits the user's explicit "Publish". No installation or operational-data modification was performed by the assistant. A transient lock on `installer\EquipmentTracking.Installer\obj` stopped two gate attempts before any build step; it cleared on its own and the gate was rerun unchanged.
+
+## Superseded build — 0.9.7-alpha.1 — 2026-10-11
+
+The canonical `.\scripts\build-release.ps1 -AllowUnsignedPilotBuild` command, run through Windows PowerShell, passed with exit code 0 in 72 seconds: 172 tests passed, 0 failed, 0 skipped (25-second test phase); repository validation, both dependency audits, offline-runtime review, both self-contained publish modes, and WiX MSI creation passed. Full output: `artifacts/validation/release-0.9.7-gate.log`. Existing unrelated analyzer warnings remain; checks were not weakened or bypassed.
+
+Application `0.9.7-alpha.1`, file/assembly `0.9.7.1` / `0.9.7.0`, MSI `0.9.7`, schema 6. Manifest created `2026-10-11T23:54:40.3395807-06:00`, tests enabled, `UNSIGNED SYNTHETIC-DATA PILOT ONLY`.
+
+Independent release hashes match `SHA256SUMS.txt`:
+
+- EXE: 70,342,570 bytes; SHA-256 `50e9c74b150844893c78b8efb34cfba22b0b04ba6d85565ed9e7808cd64842e9`.
+- MSI: 58,187,413 bytes; SHA-256 `3bca72fed83addbd78e5e49d32d58c11c2529b7ab397ff7ac250a7aa978cbda2`.
+- Manifest: SHA-256 `454b420ea99d7904a84d0046adfbaa53efad3b4e4bb5828a8366429df3a81b5d`.
+
+New coverage: filtered Dashboard queries (ready, overdue threshold and oldest-first order, days open, archived rows), live search with superseded keystrokes, clear, filters, QR exact lookup resetting the filter, saved-search persistence, settings normalization, catalog-suggestion ranking, the Graphite palette and theme names, compact 1297 ID display, Active-view column visibility and unsqueezed columns at the default window width, and a rendered Dashboard/suggestion layout check on a shared resource-only WPF host. The Picked-up-today defect was reproduced on unmodified 0.9.6 code (expected 2, actual 0) before the fix: the Windows-serviced SQLite 3.43.2 returns NULL for the localtime modifier.
+
+Not yet published; publication awaits the user's explicit "Publish". No installation or operational-data modification was performed. Live application launch was not performed because the app has no alternate data root and would use the workstation's real data folder; UI was checked through synthetic offscreen rendering. Physical scanner/printer/Adobe/CAC and disposable-machine MSI acceptance remain outstanding.
+
+## Prior verified release — 0.9.6-alpha.1
 
 ## Windows release gate verified for 0.9.6 — 2026-09-25
 

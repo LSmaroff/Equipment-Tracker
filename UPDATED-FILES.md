@@ -1,4 +1,30 @@
-# Files changed in 0.9.6-alpha.1
+# Files changed in 0.9.10-alpha.1
+
+- `DashboardView` legend, `DashboardViewModel` filter names, `ShopAge.Describe`, `RecentTransactionItem.AgeDescription`, and help text show day ranges only; tests assert the legend and descriptions. Version 0.9.10 (schema 6).
+
+## Files changed in 0.9.9-alpha.1
+
+- `ShopAge` (bands and boundaries), `DashboardRecordFilter` (Old, TooOld), `RecentTransactionItem` (`AgeBand`, `AgeDescription`, `StatusToolTip`), `DatabaseService.SearchTransactionsAsync` (age filters, outstanding-only status list for active rows), `DashboardViewModel`, `DashboardView` (status chips, legend), `HowToUseView`.
+- Removed the overdue highlight and `OverdueDays` setting (`AppSettings`, `SettingsService`, `SettingsViewModel`, `SettingsView`).
+- Tests: band boundaries, age filters, archived rows, and `FiftyRecordScenarioTests`; validation rules updated; version 0.9.9 (schema 6).
+
+## Files changed in 0.9.8-alpha.1
+
+- `DashboardViewModel`, `DashboardView`: next-step note (`NextStepMessage`/`NextStepCommand`), row context menu, double-click/Enter actions, Alt/Ctrl shortcuts, and remembered Hide/Show chart (`DashboardChartCollapsed`); search rows add `OutstandingDeviceCount`.
+- `PartNumberKey`, `ModelNameResolver`, `DatabaseService.ResolveModelNameAsync`, `IntakeViewModel`: equal-key part matching, option-suffix fallback, saved-device model reuse, and in-intake model reuse/backfill.
+- Version advanced to 0.9.8 (MSI 0.9.8, schema 6); validation rules, help text, and tests updated.
+
+## Files changed in 0.9.7-alpha.1
+
+- `DashboardViewModel`, `DashboardView`: debounced live search with latest-load-wins versioning, clear command (in-box button and Esc), Show filter (All / Ready for pickup / Overdue), saved searches, "N of M" result count, Days open column and overdue-row highlight. QR exact-record lookup is unchanged and resets the filter so the scanned record is visible.
+- `DatabaseService`: filtered search overload returning ready-device count, days open, and overdue flag; summary and search compare local calendar dates as text because the Windows-serviced SQLite returns NULL for the localtime modifier (fixes Picked up today always 0).
+- `AppSettings`, `SettingsService`, `SettingsViewModel`, `SettingsView`: `OverdueDays` (1–365, default 14) and normalized `SavedDashboardSearches` (up to 20); Settings saves keep searches saved from Dashboard.
+- `ThemeService`, `validate.ps1`: Graphite palette offered alongside Dark/Light/System and contrast-validated with the others.
+- `RecentTransactionItem.ShortTransactionId`, `DashboardView`: compact ID column with full-ID tooltip, shorter headers, wider table share, and scope-dependent Days/Closed columns.
+- `CatalogSuggestionRanker`, `IntakeViewModel`, `IntakeView`: typed part/model catalog suggestions in a non-focus-stealing popup.
+- Tests: database filters, live search/clear/filters/saved searches, settings normalization, suggestion ranking, a rendered Dashboard/suggestion layout check, a Picked-up-today regression, and a shared WPF test host. Validation rules, help text, and versions (0.9.7, schema 6) updated.
+
+## Historical 0.9.6-alpha.1 changes
 
 - Added `IntakeCompletionViewModel` and completion-command tests. Intake records the successfully finalized transaction ID and offers a readable two-copy print action after clearing the completed input form.
 - Wired existing transaction-document and print-job services into Intake, retaining signature preservation and temporary-copy cleanup. Starting/resetting an intake clears the old print target; busy/reentrancy guards protect printing.

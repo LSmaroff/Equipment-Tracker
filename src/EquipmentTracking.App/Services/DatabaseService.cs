@@ -813,10 +813,14 @@ public sealed class DatabaseService : IDeviceRecognitionDataSource
             SELECT
                 (SELECT COUNT(*) FROM Devices d JOIN Transactions t ON t.Id=d.TransactionId
                  WHERE t.IsArchived=0 AND d.Status <> 'Returned'),
-                (SELECT COUNT(*) FROM Devices WHERE Status='Returned' AND date(ReturnedAt)=date('now','localtime')),
+                (SELECT COUNT(*) FROM Devices WHERE Status='Returned' AND substr(ReturnedAt,1,10)=$today),
                 (SELECT COUNT(*) FROM Transactions WHERE IsArchived=0),
                 (SELECT COUNT(*) FROM Transactions WHERE IsArchived=1);
             """;
+        // The Windows-serviced SQLite build returns NULL for the localtime
+        // date modifier. Timestamps are stored with their local offset, so their first
+        // ten characters are the local calendar date; compare with today's here.
+        command.Parameters.AddWithValue("$today", LocalToday());
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         await reader.ReadAsync(cancellationToken);
         return new DashboardSummary
@@ -833,22 +837,50 @@ public sealed class DatabaseService : IDeviceRecognitionDataSource
         CancellationToken cancellationToken = default) =>
         SearchTransactionsAsync(string.Empty, false, limit, cancellationToken);
 
-    public async Task<IReadOnlyList<RecentTransactionItem>> SearchTransactionsAsync(
+    public Task<IReadOnlyList<RecentTransactionItem>> SearchTransactionsAsync(
         string? query,
         bool archivedOnly = false,
+        int limit = 250,
+        CancellationToken cancellationToken = default) =>
+        SearchTransactionsAsync(
+            query,
+            archivedOnly,
+            DashboardRecordFilter.All,
+            limit,
+            cancellationToken);
+
+    public async Task<IReadOnlyList<RecentTransactionItem>> SearchTransactionsAsync(
+        string? query,
+        bool archivedOnly,
+        DashboardRecordFilter filter,
         int limit = 250,
         CancellationToken cancellationToken = default)
     {
         var normalized = query?.Trim() ?? string.Empty;
+        var minimumAgeDays = filter switch
+        {
+            DashboardRecordFilter.Old => ShopAge.OldMinDays,
+            DashboardRecordFilter.TooOld => ShopAge.TooOldMinDays,
+            _ => 0
+        };
         await using var connection = await OpenConnectionAsync(cancellationToken);
         await using var command = connection.CreateCommand();
+        // Days open is measured in local calendar days (see GetDashboardSummaryAsync
+        // for why dates are compared as text) so the Days column, the age-coloured
+        // status chips, and the Old/Too old filters always agree with each other.
         command.CommandText =
             """
             SELECT t.Id, t.TicketNumber, t.CustomerRank, t.CustomerFirstName,
                    t.CustomerMiddleInitial, t.CustomerLastName, t.Organization,
                    t.Technician, t.IssuedAt, t.ClosedAt, t.IsArchived, t.PdfPath,
                    COUNT(d.Id) AS DeviceCount,
-                   COALESCE(GROUP_CONCAT(DISTINCT d.Status), '') AS StatusSummary
+                   -- Active rows summarize devices still in the shop; picked-up devices
+                   -- are not repeated in the status chip. Archived rows keep Returned.
+                   COALESCE(GROUP_CONCAT(DISTINCT CASE
+                       WHEN t.IsArchived = 1 OR d.Status <> 'Returned' THEN d.Status END), '') AS StatusSummary,
+                   COALESCE(SUM(CASE WHEN d.Status = $ready COLLATE NOCASE THEN 1 ELSE 0 END), 0) AS ReadyCount,
+                   COALESCE(SUM(CASE WHEN d.Status <> 'Returned' THEN 1 ELSE 0 END), 0) AS OutstandingCount,
+                   CAST(julianday($today) - julianday(substr(t.IssuedAt,1,10)) AS INTEGER) AS DaysOpen
             FROM Transactions t
             LEFT JOIN Devices d ON d.TransactionId = t.Id
             WHERE t.IsArchived = $archived
@@ -860,13 +892,22 @@ public sealed class DatabaseService : IDeviceRecognitionDataSource
                    EXISTS (SELECT 1 FROM Devices sd WHERE sd.TransactionId=t.Id AND
                        (sd.PartNumber LIKE $like ESCAPE '\' OR sd.Model LIKE $like ESCAPE '\' OR sd.SerialNumber LIKE $like ESCAPE '\' OR
                         sd.AssetTag LIKE $like ESCAPE '\' OR sd.Status LIKE $like ESCAPE '\')))
+              AND ($filter <> 1 OR EXISTS (SELECT 1 FROM Devices rd
+                   WHERE rd.TransactionId=t.Id AND rd.Status = $ready COLLATE NOCASE))
+              AND ($minimumAgeDays = 0 OR
+                   julianday($today) - julianday(substr(t.IssuedAt,1,10)) >= $minimumAgeDays)
             GROUP BY t.Id
-            ORDER BY COALESCE(t.ClosedAt, t.IssuedAt) DESC
+            ORDER BY CASE WHEN $minimumAgeDays > 0 THEN julianday(t.IssuedAt) END ASC,
+                     COALESCE(t.ClosedAt, t.IssuedAt) DESC
             LIMIT $limit;
             """;
         command.Parameters.AddWithValue("$archived", archivedOnly ? 1 : 0);
         command.Parameters.AddWithValue("$query", normalized);
         command.Parameters.AddWithValue("$like", $"%{EscapeLike(normalized)}%");
+        command.Parameters.AddWithValue("$ready", DeviceStatusCatalog.ReadyForPickup);
+        command.Parameters.AddWithValue("$filter", (int)filter);
+        command.Parameters.AddWithValue("$minimumAgeDays", minimumAgeDays);
+        command.Parameters.AddWithValue("$today", LocalToday());
         command.Parameters.AddWithValue("$limit", Math.Clamp(limit, 1, 1000));
 
         var results = new List<RecentTransactionItem>();
@@ -880,6 +921,10 @@ public sealed class DatabaseService : IDeviceRecognitionDataSource
                 MiddleInitial = reader.GetString(4),
                 LastName = reader.GetString(5)
             };
+            var isArchived = reader.GetInt32(10) != 0;
+            int? daysOpen = isArchived || reader.IsDBNull(16)
+                ? null
+                : Math.Max(0, reader.GetInt32(16));
             results.Add(new RecentTransactionItem
             {
                 TransactionId = reader.GetString(0),
@@ -889,10 +934,14 @@ public sealed class DatabaseService : IDeviceRecognitionDataSource
                 Technician = reader.GetString(7),
                 IssuedAt = ParseDate(reader.GetString(8)),
                 ClosedAt = reader.IsDBNull(9) ? null : ParseDate(reader.GetString(9)),
-                IsArchived = reader.GetInt32(10) != 0,
+                IsArchived = isArchived,
                 PdfPath = reader.GetString(11),
                 DeviceCount = reader.GetInt32(12),
-                StatusSummary = reader.GetString(13)
+                StatusSummary = reader.GetString(13).Replace(",", ", ", StringComparison.Ordinal),
+                ReadyForPickupCount = reader.GetInt32(14),
+                OutstandingDeviceCount = reader.GetInt32(15),
+                DaysOpen = daysOpen,
+                AgeBand = ShopAge.FromDays(daysOpen)
             });
         }
 
@@ -966,7 +1015,45 @@ public sealed class DatabaseService : IDeviceRecognitionDataSource
         var value = Convert.ToString(
             await command.ExecuteScalarAsync(cancellationToken),
             CultureInfo.InvariantCulture)?.Trim();
-        return string.IsNullOrWhiteSpace(value) ? null : value;
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            return value;
+        }
+
+        // No exact catalog entry: fall back to equal-key matches against the
+        // catalog and previously saved devices (see ModelNameResolver).
+        var catalog = new List<ModelNameResolver.CatalogMapping>();
+        await using (var catalogCommand = connection.CreateCommand())
+        {
+            catalogCommand.CommandText = "SELECT PartNumber,ModelName,LastUsedAt FROM ModelCatalog;";
+            await using var reader = await catalogCommand.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                catalog.Add(new ModelNameResolver.CatalogMapping(
+                    reader.GetString(0),
+                    reader.GetString(1),
+                    ParseDate(reader.GetString(2))));
+            }
+        }
+
+        var history = new List<ModelNameResolver.HistoryMapping>();
+        await using (var historyCommand = connection.CreateCommand())
+        {
+            historyCommand.CommandText =
+                """
+                SELECT PartNumber, TRIM(Model)
+                FROM Devices
+                WHERE TRIM(PartNumber) <> '' AND TRIM(Model) <> ''
+                GROUP BY PartNumber COLLATE NOCASE, TRIM(Model) COLLATE NOCASE;
+                """;
+            await using var reader = await historyCommand.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                history.Add(new ModelNameResolver.HistoryMapping(reader.GetString(0), reader.GetString(1)));
+            }
+        }
+
+        return ModelNameResolver.Resolve(normalized, catalog, history);
     }
 
     public async Task<IReadOnlyList<DeviceIdentityHistoryItem>> GetDeviceIdentityHistoryAsync(
@@ -2437,4 +2524,7 @@ public sealed class DatabaseService : IDeviceRecognitionDataSource
 
     private static DateTimeOffset ParseDate(string value) =>
         DateTimeOffset.TryParse(value, out var parsed) ? parsed : DateTimeOffset.MinValue;
+
+    private static string LocalToday() =>
+        DateTimeOffset.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }

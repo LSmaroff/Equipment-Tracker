@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.9.10-alpha.1
+
+- Status-colour legend, chip hover text, and Show filter options use day ranges only (0–7 days, 8–14 days, 15–28 days, 29+ days; "15+ days in shop", "29+ days in shop") instead of New / Average / Old / Too old names. Colours and boundaries are unchanged.
+- MSI version advances to 0.9.10 so it upgrades 0.9.9 and earlier; schema remains 6.
+
+## 0.9.9-alpha.1
+
+- Dashboard **Status** column shows each record's status as a chip colored by time in the shop: green New (0–7 days), blue Average (8–14), amber Old (15–28), red Too old (29+). A legend sits above the table; hovering a chip shows every status and the exact age. Colors use the theme's success/info/warning/danger pairs, which are contrast-validated in every theme.
+- Replaced the 0.9.7 "overdue" concept: the orange row highlight and the **Overdue after (days)** setting are removed, and the **Show** filter offers **Old (15+ days)** and **Too old (29+ days)** (oldest first) instead of Overdue. Older settings files load normally.
+- Active records' status lists no longer repeat devices already picked up ("Returned"); archived records still show Returned.
+- Added a 50-record end-to-end scenario test (ages 0–60 days with every band boundary, 1–4 devices each, partial returns, eight archived records, inconsistently written part numbers) that checks summary tiles, every row's age band and counts, all filters, searches by full ID/short ID/ticket/serial, QR lookups, next-step suggestions, model learning, and rendered chip colors in a real window.
+- MSI version advances to 0.9.9 so it upgrades 0.9.8 and earlier; schema remains 6.
+
+## 0.9.8-alpha.1
+
+- Dashboard: a next-step note above the table for the selected record (e.g. **Start pickup (Alt+P)** when devices are ready, **Documents** for archived records); a right-click row menu (pickup, close out, documents, open PDF, print, copy full ID); double-click for Documents and Enter to open the PDF; Alt+P / Alt+C / Alt+D and Ctrl+O / Ctrl+P shortcuts (plain letters still route to search).
+- Dashboard: **Hide / Show chart** folds away Device distribution so the table uses the full width; remembered per workstation.
+- Better part-to-model learning: within an intake, a model entered for a part fills later and earlier devices of the same part (blank models only); part numbers match ignoring case, spaces, and punctuation, with an option-suffix (#ABA) fallback when unambiguous; consistent models on previously saved devices are reused when the catalog has no entry. No prefix guessing; typed models always win.
+- MSI version advances to 0.9.8 so it upgrades any 0.9.7 installation; schema remains 6. Added next-step, context-menu, shortcut, chart-preference, part-key, model-resolver, and in-intake learning regressions.
+
+## 0.9.7-alpha.1
+
+- Dashboard search updates live as text is typed or deleted (short pause, latest text wins, QR codes still resolve exactly). Added an in-box **×** clear button and **Esc** to clear and return to the full list.
+- Added **Show** filter (All records, Ready for pickup, Overdue — oldest first), a sortable **Days open** column with overdue-row highlighting, and **Settings → Overdue after (days)** (default 14, 1–365).
+- Added saved Dashboard searches (save, pick, remove; up to 20, stored in settings) and an "N of M records" result count.
+- Added a **Graphite** appearance (neutral charcoal with teal accent) alongside Dark, Light, and System; existing selections are unchanged.
+- The 1297 table fits the default 1440-pixel window: the ID column shows the short unique code (full ID on hover; scan/search unchanged), headers are shortened (Org, Qty, Days), the table takes more width from the chart, and only the date column that applies is shown (Days on Active, Closed on Archive).
+- Intake Part number / Model name fields suggest matching operator-catalog pairs after two typed characters; Up/Down + Enter or click fills both fields, Esc dismisses.
+
+### Fixed
+
+- **Picked up today** always reported 0 because the Windows-serviced SQLite returns NULL for the `localtime` modifier. Local-date comparisons now use the date stored with each timestamp; validation rejects the modifier.
+
+- MSI version advances to 0.9.7; schema remains 6. Added database, view-model, settings, ranking, and rendered-layout regressions.
+
 ## 0.9.6-alpha.1
 
 - Added **Print two 1297 copies** directly in Intake after successful finalization. The completed ticket is displayed beside the action; no Dashboard navigation is needed.

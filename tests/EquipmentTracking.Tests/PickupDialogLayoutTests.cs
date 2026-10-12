@@ -1,5 +1,3 @@
-using System.Runtime.ExceptionServices;
-using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
@@ -17,19 +15,10 @@ public sealed class PickupDialogLayoutTests
     [Fact]
     public void PickupAndDocumentsDialogs_LoadAndKeepActionsVisible()
     {
-        Exception? failure = null;
-        var thread = new Thread(() =>
+        // Shared resource-only Application: never runs startup or initializes operational services/data.
+        WpfUiTestHost.Run(() =>
         {
-            try
-            {
                 var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
-                using var stream = File.OpenRead(Path.Combine(root, "src", "EquipmentTracking.App", "Themes", "LayoutStyles.xaml"));
-                // Resource-only Application: never run startup or initialize operational services/data.
-                var application = new Application
-                {
-                    Resources = (ResourceDictionary)XamlReader.Load(stream),
-                    ShutdownMode = ShutdownMode.OnExplicitShutdown
-                };
                 var devices = new[]
                 {
                     new TransactionDeviceStatusItem { DeviceId = 1, DeviceNumber = 1, Model = "HP EliteBook 645", PartNumber = "A4TH1AV", SerialNumber = "SYNTHETIC-ONE", OriginalStatus = DeviceStatusCatalog.ReadyForPickup, Status = DeviceStatusCatalog.ReadyForPickup, IsPickedUp = true },
@@ -86,14 +75,7 @@ public sealed class PickupDialogLayoutTests
                 pickup.Close();
                 documents.Close();
                 signature.Close();
-                application.Shutdown();
-            }
-            catch (Exception ex) { failure = ex; }
-        }) { IsBackground = true };
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        Assert.True(thread.Join(TimeSpan.FromSeconds(20)), "Pickup dialog layout did not complete.");
-        if (failure is not null) ExceptionDispatchInfo.Capture(failure).Throw();
+        });
     }
 
     private static void RenderAndCheck(Window window, int width, int height, string name)

@@ -3,6 +3,8 @@ namespace EquipmentTracking.App.Models;
 public sealed class AppSettings
 {
     public const string PickupSignatureFieldName = "Pickup Signature";
+    public const int MaximumSavedDashboardSearches = 20;
+    public const int MaximumSavedDashboardSearchLength = 256;
 
     public string Theme { get; set; } = "Dark";
     public string TemplatePdfPath { get; set; } = @"Templates\1297-58SOW-SC-TEMPLATE.pdf";
@@ -22,6 +24,8 @@ public sealed class AppSettings
         @"%USERPROFILE%\Documents\Equipment Tracking\Backups";
     public bool CreateAutomaticPreMigrationBackups { get; set; } = true;
     public bool AllowTestDataReset { get; set; }
+    public List<string> SavedDashboardSearches { get; set; } = [];
+    public bool DashboardChartCollapsed { get; set; }
     public List<string> Organizations { get; set; } = ["58 SOW"];
     public Dictionary<string, string> PdfFieldMappings { get; set; } =
         CreateDefaultPdfFieldMappings();
@@ -75,6 +79,8 @@ public sealed class AppSettings
             ScheduledBackupFolder = ScheduledBackupFolder,
             CreateAutomaticPreMigrationBackups = CreateAutomaticPreMigrationBackups,
             AllowTestDataReset = AllowTestDataReset,
+            SavedDashboardSearches = SavedDashboardSearches.ToList(),
+            DashboardChartCollapsed = DashboardChartCollapsed,
             Organizations = Organizations.ToList(),
             PdfFieldMappings = new Dictionary<string, string>(
                 PdfFieldMappings,

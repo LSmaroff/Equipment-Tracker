@@ -308,6 +308,10 @@ public sealed class SettingsViewModel : ObservableObject
             ScheduledBackupFolder = ScheduledBackupFolder.Trim(),
             CreateAutomaticPreMigrationBackups = CreateAutomaticPreMigrationBackups,
             AllowTestDataReset = AllowTestDataReset,
+            // Saved searches are managed from Dashboard; read them at save time so
+            // a search saved after this page loaded is not discarded.
+            SavedDashboardSearches = _settingsService.Current.SavedDashboardSearches.ToList(),
+            DashboardChartCollapsed = _settingsService.Current.DashboardChartCollapsed,
             Organizations = organizations,
             PdfFieldMappings = mappings
         };

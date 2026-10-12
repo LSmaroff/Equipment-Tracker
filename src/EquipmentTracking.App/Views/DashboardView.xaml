@@ -3,6 +3,14 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
              xmlns:controls="clr-namespace:EquipmentTracking.App.Controls">
+    <!-- Alt/Ctrl shortcuts: plain letters stay reserved for type-anywhere search. -->
+    <UserControl.InputBindings>
+        <KeyBinding Modifiers="Alt" Key="P" Command="{Binding PartialPickupCommand}" />
+        <KeyBinding Modifiers="Alt" Key="C" Command="{Binding CloseoutSelectedCommand}" />
+        <KeyBinding Modifiers="Alt" Key="D" Command="{Binding DocumentsCommand}" />
+        <KeyBinding Modifiers="Control" Key="O" Command="{Binding OpenSelectedPdfCommand}" />
+        <KeyBinding Modifiers="Control" Key="P" Command="{Binding PrintTwoCopiesCommand}" />
+    </UserControl.InputBindings>
     <Grid>
         <ScrollViewer VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled">
@@ -49,6 +57,8 @@
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
                         <TextBlock Text="Transaction view" Style="{StaticResource FieldLabelStyle}" />
@@ -61,7 +71,7 @@
 
                         <Grid Grid.Row="1" Grid.Column="2">
                             <TextBox x:Name="TransactionSearchBox"
-                                     Padding="34,11,10,11"
+                                     Padding="34,11,44,11"
                                      Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
                                      TextChanged="TransactionSearchBox_OnTextChanged"
                                      PreviewKeyDown="TransactionSearchBox_OnPreviewKeyDown"
@@ -91,6 +101,26 @@
                                     </Style>
                                 </TextBlock.Style>
                             </TextBlock>
+                            <Button x:Name="ClearSearchButton"
+                                    Style="{StaticResource IconButtonStyle}"
+                                    Width="32"
+                                    MinWidth="32"
+                                    Height="32"
+                                    MinHeight="32"
+                                    Margin="0,0,6,0"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Focusable="False"
+                                    Command="{Binding ClearSearchCommand}"
+                                    Click="ClearSearchButton_OnClick"
+                                    Visibility="{Binding HasSearchQuery, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                    ToolTip="Clear search (Esc)"
+                                    automation:AutomationProperties.Name="Clear search">
+                                <TextBlock Text="&#xE711;"
+                                           Style="{StaticResource ButtonIconStyle}"
+                                           FontSize="12"
+                                           Margin="0" />
+                            </Button>
                         </Grid>
 
                         <Button Grid.Row="1"
@@ -104,6 +134,54 @@
                                 <TextBlock Text="Search" />
                             </StackPanel>
                         </Button>
+
+                        <TextBlock Grid.Row="2"
+                                   Text="Show"
+                                   Margin="0,14,0,0"
+                                   Style="{StaticResource FieldLabelStyle}" />
+                        <TextBlock Grid.Row="2"
+                                   Grid.Column="2"
+                                   Text="Saved searches"
+                                   Margin="0,14,0,0"
+                                   Style="{StaticResource FieldLabelStyle}" />
+
+                        <ComboBox Grid.Row="3"
+                                  ItemsSource="{Binding QuickFilters}"
+                                  SelectedItem="{Binding SelectedQuickFilter}"
+                                  IsEnabled="{Binding IsQuickFilterEnabled}"
+                                  ToolTip="{Binding QuickFilterDescription}"
+                                  ToolTipService.ShowOnDisabled="True"
+                                  automation:AutomationProperties.Name="Show active 1297s" />
+
+                        <Grid Grid.Row="3" Grid.Column="2" Grid.ColumnSpan="3">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ComboBox ItemsSource="{Binding SavedSearches}"
+                                      SelectedItem="{Binding SelectedSavedSearch}"
+                                      ToolTip="Choose a saved search to run it"
+                                      automation:AutomationProperties.Name="Saved searches" />
+                            <Button Grid.Column="2"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Command="{Binding SaveSearchCommand}"
+                                    ToolTip="Save the current search text for reuse"
+                                    automation:AutomationProperties.Name="Save current search">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE734;" Style="{StaticResource ButtonIconStyle}" />
+                                    <TextBlock Text="Save search" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="4"
+                                    Content="Remove"
+                                    Style="{StaticResource TertiaryButtonStyle}"
+                                    Command="{Binding RemoveSavedSearchCommand}"
+                                    ToolTip="Remove the selected saved search"
+                                    automation:AutomationProperties.Name="Remove selected saved search" />
+                        </Grid>
                     </Grid>
                 </Border>
 
@@ -178,14 +256,39 @@
 
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="2.25*" />
-                        <ColumnDefinition Width="16" />
-                        <ColumnDefinition Width="*" MinWidth="300" />
+                        <ColumnDefinition Width="3*" />
+                        <ColumnDefinition>
+                            <ColumnDefinition.Style>
+                                <Style TargetType="ColumnDefinition">
+                                    <Setter Property="Width" Value="16" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsChartCollapsed}" Value="True">
+                                            <Setter Property="Width" Value="0" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ColumnDefinition.Style>
+                        </ColumnDefinition>
+                        <ColumnDefinition>
+                            <ColumnDefinition.Style>
+                                <Style TargetType="ColumnDefinition">
+                                    <Setter Property="Width" Value="*" />
+                                    <Setter Property="MinWidth" Value="250" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsChartCollapsed}" Value="True">
+                                            <Setter Property="Width" Value="0" />
+                                            <Setter Property="MinWidth" Value="0" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ColumnDefinition.Style>
+                        </ColumnDefinition>
                     </Grid.ColumnDefinitions>
 
                     <Border Style="{StaticResource CardStyle}">
                         <Grid>
                             <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
                                 <RowDefinition Height="Auto" />
@@ -195,37 +298,170 @@
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel>
                                     <TextBlock Text="1297 transactions" Style="{StaticResource SectionTitleStyle}" />
                                     <TextBlock Text="One row represents one ticket and its associated devices."
                                                Style="{StaticResource PageSubtitleStyle}" />
+                                    <WrapPanel Margin="0,8,0,0"
+                                               Visibility="{Binding IsQuickFilterEnabled, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                               automation:AutomationProperties.Name="Status colour legend">
+                                        <TextBlock Text="Status colour = days in shop:"
+                                                   Style="{StaticResource CaptionTextStyle}"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0,0,8,0" />
+                                        <Border CornerRadius="9" Padding="8,1" Margin="0,0,6,0" Background="{DynamicResource SuccessSurfaceBrush}">
+                                            <TextBlock Text="0–7 days" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SuccessBrush}" />
+                                        </Border>
+                                        <Border CornerRadius="9" Padding="8,1" Margin="0,0,6,0" Background="{DynamicResource InfoSurfaceBrush}">
+                                            <TextBlock Text="8–14 days" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource InfoBrush}" />
+                                        </Border>
+                                        <Border CornerRadius="9" Padding="8,1" Margin="0,0,6,0" Background="{DynamicResource WarningSurfaceBrush}">
+                                            <TextBlock Text="15–28 days" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource WarningBrush}" />
+                                        </Border>
+                                        <Border CornerRadius="9" Padding="8,1" Background="{DynamicResource DangerSurfaceBrush}">
+                                            <TextBlock Text="29+ days" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource DangerBrush}" />
+                                        </Border>
+                                    </WrapPanel>
                                 </StackPanel>
-                                <Border Grid.Column="1"
+                                <Button Grid.Column="1"
+                                        Style="{StaticResource TertiaryButtonStyle}"
+                                        Command="{Binding ToggleChartCommand}"
+                                        VerticalAlignment="Top"
+                                        Margin="0,0,10,0"
+                                        Visibility="{Binding IsChartCollapsed, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                        ToolTip="Show the Device distribution chart again"
+                                        automation:AutomationProperties.Name="Show device distribution chart">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE9D2;" Style="{StaticResource ButtonIconStyle}" />
+                                        <TextBlock Text="Show chart" />
+                                    </StackPanel>
+                                </Button>
+                                <Border Grid.Column="2"
                                         Style="{StaticResource NeutralPillStyle}"
                                         VerticalAlignment="Top">
-                                    <TextBlock Text="{Binding Transactions.Count, StringFormat={}{0} results}"
+                                    <TextBlock Text="{Binding ResultCountText}"
                                                FontSize="12"
                                                FontWeight="SemiBold"
                                                Foreground="{DynamicResource TextSecondaryBrush}" />
                                 </Border>
                             </Grid>
 
-                            <Grid Grid.Row="1" Margin="0,16,0,0" MinHeight="370">
-                                <DataGrid ItemsSource="{Binding Transactions}"
+                            <!-- Suggested next step for the selected 1297; it only offers existing commands. -->
+                            <Border Grid.Row="1"
+                                    Style="{StaticResource InfoCalloutStyle}"
+                                    Padding="12,8"
+                                    Margin="0,14,0,0"
+                                    Visibility="{Binding HasNextStep, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="&#xE76C;"
+                                               Style="{StaticResource ButtonIconStyle}"
+                                               Foreground="{DynamicResource InfoBrush}" />
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding NextStepMessage}"
+                                               TextWrapping="Wrap"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <Button Grid.Column="2"
+                                            Content="{Binding NextStepActionLabel}"
+                                            Command="{Binding NextStepCommand}"
+                                            Style="{StaticResource PrimaryButtonStyle}"
+                                            Margin="12,0,0,0"
+                                            Visibility="{Binding HasNextStepAction, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                            automation:AutomationProperties.Name="Run suggested next step" />
+                                </Grid>
+                            </Border>
+
+                            <Grid Grid.Row="2" Margin="0,14,0,0" MinHeight="370">
+                                <DataGrid x:Name="TransactionGrid"
+                                          ItemsSource="{Binding Transactions}"
                                           SelectedItem="{Binding SelectedTransaction}"
                                           IsReadOnly="True"
+                                          MouseDoubleClick="TransactionGrid_OnMouseDoubleClick"
+                                          PreviewMouseRightButtonDown="TransactionGrid_OnPreviewMouseRightButtonDown"
+                                          PreviewKeyDown="TransactionGrid_OnPreviewKeyDown"
                                           Visibility="{Binding HasTransactions, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                          automation:AutomationProperties.Name="1297 transaction results">
+                                          automation:AutomationProperties.Name="1297 transaction results"
+                                          automation:AutomationProperties.HelpText="Double-click a row for Documents, press Enter to open its PDF, or right-click for more actions.">
+                                    <DataGrid.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="Start pickup" InputGestureText="Alt+P" Command="{Binding PartialPickupCommand}" />
+                                            <MenuItem Header="Close out 1297" InputGestureText="Alt+C" Command="{Binding CloseoutSelectedCommand}" />
+                                            <Separator />
+                                            <MenuItem Header="Documents" InputGestureText="Alt+D" Command="{Binding DocumentsCommand}" />
+                                            <MenuItem Header="Open PDF" InputGestureText="Enter / Ctrl+O" Command="{Binding OpenSelectedPdfCommand}" />
+                                            <MenuItem Header="Print 1297's" InputGestureText="Ctrl+P" Command="{Binding PrintTwoCopiesCommand}" />
+                                            <Separator />
+                                            <MenuItem Header="Copy full 1297 ID" Click="CopyTransactionId_OnClick" />
+                                        </ContextMenu>
+                                    </DataGrid.ContextMenu>
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="1297 ID" Binding="{Binding TransactionId}" Width="225" />
-                                        <DataGridTextColumn Header="Ticket" Binding="{Binding TicketNumber}" Width="135" />
-                                        <DataGridTextColumn Header="Customer" Binding="{Binding CustomerName}" Width="*" MinWidth="150" />
-                                        <DataGridTextColumn Header="Organization" Binding="{Binding Organization}" Width="135" />
-                                        <DataGridTextColumn Header="Devices" Binding="{Binding DeviceCount}" Width="72" />
-                                        <DataGridTextColumn Header="Status" Binding="{Binding StatusSummary}" Width="155" />
-                                        <DataGridTextColumn Header="Issued" Binding="{Binding IssuedAt, StringFormat={}{0:MMM d, yyyy}}" Width="112" />
-                                        <DataGridTextColumn Header="Closed" Binding="{Binding ClosedAt, StringFormat={}{0:MMM d, yyyy}}" Width="112" />
+                                        <DataGridTextColumn Header="1297 ID" Binding="{Binding ShortTransactionId}" SortMemberPath="TransactionId" Width="104">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="ToolTip" Value="{Binding TransactionId}" />
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                        </DataGridTextColumn>
+                                        <DataGridTextColumn Header="Ticket" Binding="{Binding TicketNumber}" Width="110" />
+                                        <DataGridTextColumn Header="Customer" Binding="{Binding CustomerName}" Width="*" MinWidth="120" />
+                                        <DataGridTextColumn Header="Org" Binding="{Binding Organization}" Width="80" />
+                                        <DataGridTextColumn Header="Qty" Binding="{Binding DeviceCount}" Width="52" />
+                                        <!-- Status chip: text is the device status, colour is time in the shop (ShopAge bands). -->
+                                        <DataGridTemplateColumn Header="Status" SortMemberPath="StatusSummary" Width="140">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Border x:Name="Chip"
+                                                            CornerRadius="9"
+                                                            Padding="8,1"
+                                                            HorizontalAlignment="Left"
+                                                            VerticalAlignment="Top"
+                                                            Background="{DynamicResource SurfaceTertiaryBrush}"
+                                                            ToolTip="{Binding StatusToolTip}">
+                                                        <TextBlock x:Name="ChipText"
+                                                                   Text="{Binding StatusSummary}"
+                                                                   FontSize="12"
+                                                                   FontWeight="SemiBold"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    </Border>
+                                                    <DataTemplate.Triggers>
+                                                        <DataTrigger Binding="{Binding AgeBand}" Value="New">
+                                                            <Setter TargetName="Chip" Property="Background" Value="{DynamicResource SuccessSurfaceBrush}" />
+                                                            <Setter TargetName="ChipText" Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding AgeBand}" Value="Average">
+                                                            <Setter TargetName="Chip" Property="Background" Value="{DynamicResource InfoSurfaceBrush}" />
+                                                            <Setter TargetName="ChipText" Property="Foreground" Value="{DynamicResource InfoBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding AgeBand}" Value="Old">
+                                                            <Setter TargetName="Chip" Property="Background" Value="{DynamicResource WarningSurfaceBrush}" />
+                                                            <Setter TargetName="ChipText" Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding AgeBand}" Value="TooOld">
+                                                            <Setter TargetName="Chip" Property="Background" Value="{DynamicResource DangerSurfaceBrush}" />
+                                                            <Setter TargetName="ChipText" Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                                        </DataTrigger>
+                                                    </DataTemplate.Triggers>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTextColumn Header="Issued" Binding="{Binding IssuedAt, StringFormat={}{0:MMM d, yyyy}}" Width="96" />
+                                        <DataGridTextColumn x:Name="DaysOpenColumn" Header="Days" Binding="{Binding DaysOpen}" Width="60">
+                                            <DataGridTextColumn.HeaderStyle>
+                                                <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
+                                                    <Setter Property="ToolTip" Value="Calendar days since intake; the Status chip colour shows the age band. Click to sort." />
+                                                </Style>
+                                            </DataGridTextColumn.HeaderStyle>
+                                        </DataGridTextColumn>
+                                        <!-- Closed is always blank for active records and Days open for archived ones; DashboardView shows the one that applies to the current view. -->
+                                        <DataGridTextColumn x:Name="ClosedColumn" Header="Closed" Binding="{Binding ClosedAt, StringFormat={}{0:MMM d, yyyy}}" Width="96" Visibility="Collapsed" />
                                     </DataGrid.Columns>
                                 </DataGrid>
 
@@ -248,7 +484,7 @@
                                 </Border>
                             </Grid>
 
-                            <StackPanel Grid.Row="2" Margin="0,14,0,0">
+                            <StackPanel Grid.Row="3" Margin="0,14,0,0">
                                 <TextBlock Text="{Binding CloseoutAvailabilityMessage}"
                                            TextWrapping="Wrap"
                                            VerticalAlignment="Center"
@@ -297,7 +533,9 @@
                         </Grid>
                     </Border>
 
-                    <Border Grid.Column="2" Style="{StaticResource CardStyle}">
+                    <Border Grid.Column="2"
+                            Style="{StaticResource CardStyle}"
+                            Visibility="{Binding IsChartVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
@@ -305,10 +543,19 @@
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
 
-                            <StackPanel>
-                                <TextBlock Text="Device distribution" Style="{StaticResource SectionTitleStyle}" />
-                                <TextBlock Text="Active devices only" Style="{StaticResource PageSubtitleStyle}" />
-                            </StackPanel>
+                            <Grid>
+                                <StackPanel>
+                                    <TextBlock Text="Device distribution" Style="{StaticResource SectionTitleStyle}" />
+                                    <TextBlock Text="Active devices only" Style="{StaticResource PageSubtitleStyle}" />
+                                </StackPanel>
+                                <Button Style="{StaticResource TertiaryButtonStyle}"
+                                        Content="Hide"
+                                        Command="{Binding ToggleChartCommand}"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Top"
+                                        ToolTip="Hide the chart so the 1297 table uses the full width. Show chart brings it back."
+                                        automation:AutomationProperties.Name="Hide device distribution chart" />
+                            </Grid>
 
                             <StackPanel Grid.Row="1" Margin="0,16,0,0">
                                 <TextBlock Text="Group chart by" Style="{StaticResource FieldLabelStyle}" />

@@ -105,8 +105,8 @@ $repositoryFiles |
 
 $settingsPath = Join-Path $root 'src\EquipmentTracking.App\appsettings.default.json'
 $settings = Get-Content $settingsPath -Raw | ConvertFrom-Json
-if ([string]$settings.Theme -notin @('Dark', 'Light', 'System')) {
-    throw "Theme must be Dark, Light, or System. Found '$($settings.Theme)'."
+if ([string]$settings.Theme -notin @('Dark', 'Graphite', 'Light', 'System')) {
+    throw "Theme must be Dark, Graphite, Light, or System. Found '$($settings.Theme)'."
 }
 if (-not $settings.Organizations -or $settings.Organizations.Count -lt 1) {
     throw 'At least one default organization is required.'
@@ -144,7 +144,7 @@ if ($null -eq $nugetOrgSource -or $nugetOrgSource.GetAttribute('value') -ne 'htt
 
 $projectPath = Join-Path $root 'src\EquipmentTracking.App\EquipmentTracking.App.csproj'
 [xml]$project = Get-Content $projectPath -Raw
-$expectedApplicationVersion = '0.9.6-alpha.1'
+$expectedApplicationVersion = '0.9.10-alpha.1'
 $expectedVersionMatch = [regex]::Match(
     $expectedApplicationVersion,
     '^(?<msi>\d+\.\d+\.\d+)-alpha\.(?<revision>\d+)$')
@@ -246,14 +246,14 @@ foreach ($requiredText in @('NuGetAuditMode', 'NU1901', 'NU1902', 'NU1903', 'NU1
 }
 
 $dashboardText = Get-Content (Join-Path $root 'src\EquipmentTracking.App\Views\DashboardView.xaml') -Raw
-foreach ($requiredText in @('Close out selected 1297', "Print 1297's", 'PrintTwoCopiesCommand', 'TransactionScopes', 'Archived 1297s', 'Search 1297 records', 'Type anywhere or scan a 1297 code')) {
+foreach ($requiredText in @('Close out selected 1297', "Print 1297's", 'PrintTwoCopiesCommand', 'TransactionScopes', 'Archived 1297s', 'Search 1297 records', 'Type anywhere or scan a 1297 code', 'ClearSearchCommand', 'QuickFilters', 'SelectedQuickFilter', 'SavedSearches', 'SaveSearchCommand', 'RemoveSavedSearchCommand', 'ResultCountText', 'Binding DaysOpen', 'Binding AgeBand', 'Binding StatusToolTip', 'Status colour legend', 'Binding NextStepCommand', 'Binding NextStepMessage', 'DataGrid.ContextMenu', 'TransactionGrid_OnMouseDoubleClick', 'Modifiers="Alt" Key="P"', 'Modifiers="Alt" Key="C"', 'Modifiers="Alt" Key="D"', 'Modifiers="Control" Key="P"', 'ToggleChartCommand', 'Binding IsChartVisible')) {
     if ($dashboardText -notmatch [regex]::Escape($requiredText)) {
         throw "Dashboard is missing '$requiredText'."
     }
 }
 
 $dashboardCodeText = Get-Content (Join-Path $root 'src\EquipmentTracking.App\Views\DashboardView.xaml.cs') -Raw
-foreach ($requiredText in @('PreviewTextInput += HostWindow_OnPreviewTextInput', 'PreviewTextInput -= HostWindow_OnPreviewTextInput', 'SearchCommand.CanExecuteChanged += SearchCommand_OnCanExecuteChanged', 'SearchCommand.CanExecuteChanged -= SearchCommand_OnCanExecuteChanged', 'DashboardSearchInputRouter.TryCreateInitialQuery', 'TransactionSearchBox.Focus', 'Keyboard.Focus(TransactionSearchBox)', 'TransactionSearchBox.SetCurrentValue(TextBox.TextProperty, initialQuery)', 'ModifierKeys.Control', 'ModifierKeys.Alt', 'ModifierKeys.Windows', 'TextBoxBase or PasswordBox or ComboBox or ComboBoxItem', 'TryExecutePendingExactRecordSearch', 'GetBindingExpression(TextBox.TextProperty)?.UpdateSource()', 'TransactionSearchBox.SelectAll')) {
+foreach ($requiredText in @('Key.Escape', 'ClearSearchCommand.Execute', 'PreviewTextInput += HostWindow_OnPreviewTextInput', 'PreviewTextInput -= HostWindow_OnPreviewTextInput', 'SearchCommand.CanExecuteChanged += SearchCommand_OnCanExecuteChanged', 'SearchCommand.CanExecuteChanged -= SearchCommand_OnCanExecuteChanged', 'DashboardSearchInputRouter.TryCreateInitialQuery', 'TransactionSearchBox.Focus', 'Keyboard.Focus(TransactionSearchBox)', 'TransactionSearchBox.SetCurrentValue(TextBox.TextProperty, initialQuery)', 'ModifierKeys.Control', 'ModifierKeys.Alt', 'ModifierKeys.Windows', 'TextBoxBase or PasswordBox or ComboBox or ComboBoxItem', 'TryExecutePendingExactRecordSearch', 'GetBindingExpression(TextBox.TextProperty)?.UpdateSource()', 'TransactionSearchBox.SelectAll')) {
     if ($dashboardCodeText -notmatch [regex]::Escape($requiredText)) {
         throw "Dashboard type-to-search handling is missing '$requiredText'."
     }
@@ -298,8 +298,16 @@ if ($dashboardSearchBinding -notmatch [regex]::Escape('Binding SearchQuery') -or
 
 $searchOverlayGrid = $dashboardSearchBox.ParentNode
 if ($null -eq $searchOverlayGrid -or $searchOverlayGrid.LocalName -ne 'Grid' -or
-    $dashboardSearchBox.GetAttribute('Padding') -ne '34,11,10,11') {
-    throw 'Dashboard search input must retain the shared overlay grid and its 34-pixel left text inset.'
+    $dashboardSearchBox.GetAttribute('Padding') -ne '34,11,44,11') {
+    throw 'Dashboard search input must retain the shared overlay grid, its 34-pixel left text inset, and the right inset reserved for the clear button.'
+}
+$clearSearchButton = $searchOverlayGrid.SelectSingleNode(
+    "./*[local-name()='Button' and @*[local-name()='Name']='ClearSearchButton']")
+if ($null -eq $clearSearchButton -or
+    $clearSearchButton.GetAttribute('Command') -notmatch [regex]::Escape('Binding ClearSearchCommand') -or
+    $clearSearchButton.GetAttribute('HorizontalAlignment') -ne 'Right' -or
+    $clearSearchButton.GetAttribute('Focusable') -ne 'False') {
+    throw 'Dashboard search must keep its right-aligned, non-focus-stealing clear button bound to ClearSearchCommand.'
 }
 $searchIcon = $searchOverlayGrid.SelectSingleNode(
     "./*[local-name()='TextBlock' and contains(@FontFamily, 'Segoe Fluent Icons')]")
@@ -465,7 +473,7 @@ if ($layoutThreadCount -ne 2 -or $backgroundLayoutThreadCount -ne $layoutThreadC
 }
 
 $intakeText = Get-Content (Join-Path $root 'src\EquipmentTracking.App\Views\IntakeView.xaml') -Raw
-foreach ($requiredText in @('DeviceEntry_OnPreviewKeyDown', 'ScanTextBox_OnTextChanged', 'ModelName', 'RankOptions', 'ActionLabel')) {
+foreach ($requiredText in @('DeviceEntry_OnPreviewKeyDown', 'ScanTextBox_OnTextChanged', 'ModelName', 'RankOptions', 'ActionLabel', 'CatalogField_OnTextChanged', 'CatalogSuggestionPopup')) {
     if ($intakeText -notmatch [regex]::Escape($requiredText)) {
         throw "New intake is missing '$requiredText'."
     }
@@ -545,6 +553,9 @@ foreach ($requiredText in @('IsArchived', 'CloseoutPreparedAt', 'ClosedAt', 'Arc
     if ($databaseText -notmatch [regex]::Escape($requiredText)) {
         throw "Database closeout/security implementation is missing '$requiredText'."
     }
+}
+if ($databaseText -match "'localtime'") {
+    throw "DatabaseService must not use SQLite's 'localtime' modifier; the Windows-serviced SQLite returns NULL for it. Pass the local date as a parameter."
 }
 
 $workflowText = Get-Content (Join-Path $root 'src\EquipmentTracking.App\Services\TransactionWorkflowService.cs') -Raw
@@ -715,8 +726,8 @@ foreach ($brushName in $semanticBrushes) {
     $mappingCount = [regex]::Matches(
         $themeText,
         '\["' + [regex]::Escape($brushName) + '"\]\s*=').Count
-    if ($mappingCount -ne 2) {
-        throw "Semantic brush '$brushName' must be mapped exactly once in both light and dark palettes. Found $mappingCount mapping(s)."
+    if ($mappingCount -ne 3) {
+        throw "Semantic brush '$brushName' must be mapped exactly once in each of the light, dark, and graphite palettes. Found $mappingCount mapping(s)."
     }
 }
 
@@ -756,9 +767,9 @@ function Get-ContrastRatio {
 
 $paletteMatches = [regex]::Matches(
     $themeText,
-    '(?s)(?<name>LightColors|DarkColors)\s*=\s*.*?\{(?<body>.*?)\n\s*\};')
-if ($paletteMatches.Count -ne 2) {
-    throw 'Theme validation could not identify both light and dark color palettes.'
+    '(?s)(?<name>LightColors|DarkColors|GraphiteColors)\s*=\s*.*?\{(?<body>.*?)\n\s*\};')
+if ($paletteMatches.Count -ne 3) {
+    throw 'Theme validation could not identify the light, dark, and graphite color palettes.'
 }
 
 $contrastPairs = @(

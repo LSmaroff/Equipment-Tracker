@@ -39,6 +39,11 @@ public sealed class DashboardDataIntegrationTests
 
             var summary = await database.GetDashboardSummaryAsync();
             Assert.Equal(1, summary.ActiveDeviceCount);
+            // The active dock was returned now; archiving returned the archived
+            // device at closedAt. Both count when they fall on today's local date.
+            Assert.Equal(
+                closedAt.Date == DateTimeOffset.Now.Date ? 2 : 1,
+                summary.ReturnedTodayCount);
             Assert.Equal(1, summary.ActiveTransactionCount);
             Assert.Equal(1, summary.ArchivedTransactionCount);
 
@@ -48,9 +53,9 @@ public sealed class DashboardDataIntegrationTests
             Assert.Equal("MSgt Doe, Jane Q", activeRow.CustomerName);
             Assert.False(activeRow.IsArchived);
             Assert.Equal(2, activeRow.DeviceCount);
-            Assert.Equal(
-                new[] { DeviceStatusCatalog.InShop, DeviceStatusCatalog.Returned }.Order(),
-                activeRow.StatusSummary.Split(',', StringSplitOptions.RemoveEmptyEntries).Order());
+            Assert.Equal(1, activeRow.OutstandingDeviceCount);
+            // The returned dock is not repeated in an active record's status chip.
+            Assert.Equal(DeviceStatusCatalog.InShop, activeRow.StatusSummary);
 
             foreach (var deviceFieldQuery in new[]
                      {
@@ -150,7 +155,8 @@ public sealed class DashboardDataIntegrationTests
                 recordCodes,
                 new StatusService(),
                 logger,
-                new TransactionDocumentService(database, settings, new PrintJobService(paths, logger)));
+                new TransactionDocumentService(database, settings, new PrintJobService(paths, logger)),
+                settings);
 
             viewModel.SearchQuery = recordCodes.BuildPayload(ArchivedTransactionId);
             await viewModel.SearchAsync();

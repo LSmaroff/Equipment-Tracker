@@ -81,6 +81,43 @@ public sealed class AppSettingsTests
     }
 
     [Fact]
+    public async Task SaveAndLoad_NormalizeSavedDashboardSearches()
+    {
+        var folder = CreateTemporaryFolder();
+        try
+        {
+            var paths = new AppPaths(folder);
+            var logger = new FileLogger(paths);
+            Assert.Empty(new AppSettings().SavedDashboardSearches);
+
+            var settings = new AppSettings
+            {
+                SavedDashboardSearches =
+                [
+                    " Ready ", "ready", "", "   ", new string('x', 257),
+                    .. Enumerable.Range(1, 30).Select(index => $"Search {index}")
+                ]
+            };
+            await new SettingsService(paths, logger).SaveAsync(settings);
+
+            var reloaded = new SettingsService(paths, logger);
+            await reloaded.LoadAsync();
+            Assert.Equal(AppSettings.MaximumSavedDashboardSearches, reloaded.Current.SavedDashboardSearches.Count);
+            Assert.Equal("Ready", reloaded.Current.SavedDashboardSearches[0]);
+            Assert.Equal("Search 1", reloaded.Current.SavedDashboardSearches[1]);
+
+            var clone = reloaded.Current.Clone();
+            clone.SavedDashboardSearches.Add("changed");
+            Assert.Equal(AppSettings.MaximumSavedDashboardSearches, reloaded.Current.SavedDashboardSearches.Count);
+
+        }
+        finally
+        {
+            DeleteTemporaryFolder(folder);
+        }
+    }
+
+    [Fact]
     public async Task LoadAsync_PreservesSignatureMappingsForCustomTemplate()
     {
         var folder = CreateTemporaryFolder();

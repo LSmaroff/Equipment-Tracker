@@ -59,6 +59,7 @@ public sealed class SettingsService
             Current.TemporaryFileRetentionDays = Math.Clamp(Current.TemporaryFileRetentionDays, 1, 3650);
             Current.CompletedWorkflowRetentionDays = Math.Clamp(Current.CompletedWorkflowRetentionDays, 1, 3650);
             Current.BackupRetentionCount = Math.Clamp(Current.BackupRetentionCount, 1, 100);
+            Current.SavedDashboardSearches = NormalizeSavedDashboardSearches(Current.SavedDashboardSearches);
             Current.ScheduledBackupFolder = NormalizeConfiguredPath(
                 Current.ScheduledBackupFolder,
                 new AppSettings().ScheduledBackupFolder);
@@ -117,6 +118,7 @@ public sealed class SettingsService
         settings.TemporaryFileRetentionDays = Math.Clamp(settings.TemporaryFileRetentionDays, 1, 3650);
         settings.CompletedWorkflowRetentionDays = Math.Clamp(settings.CompletedWorkflowRetentionDays, 1, 3650);
         settings.BackupRetentionCount = Math.Clamp(settings.BackupRetentionCount, 1, 100);
+        settings.SavedDashboardSearches = NormalizeSavedDashboardSearches(settings.SavedDashboardSearches);
         settings.ScheduledBackupFolder = NormalizeConfiguredPath(
             settings.ScheduledBackupFolder,
             new AppSettings().ScheduledBackupFolder);
@@ -162,6 +164,16 @@ public sealed class SettingsService
         }
 
         return Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, expanded));
+    }
+
+    public static List<string> NormalizeSavedDashboardSearches(IEnumerable<string?>? values)
+    {
+        return (values ?? [])
+            .Select(value => value?.Trim() ?? string.Empty)
+            .Where(value => value.Length > 0 && value.Length <= AppSettings.MaximumSavedDashboardSearchLength)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(AppSettings.MaximumSavedDashboardSearches)
+            .ToList();
     }
 
     private static string NormalizeConfiguredPath(string? value, string fallback)

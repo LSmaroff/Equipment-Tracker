@@ -4,7 +4,38 @@ This is the living development handoff for the files currently in this folder. U
 
 ## Current snapshot
 
-The current verified build is **0.9.6-alpha.1 / MSI 0.9.6**, schema 6. The canonical Windows PowerShell release gate passed 154 tests (0 failed/skipped), validation, dependency audits, offline review, both publish modes, and MSI creation. The user authorized publication of source, AI handoff documents, and verified release assets as `v0.9.6-alpha.1` on 2026-09-25. No installation was performed. Evidence: `artifacts/validation/release-0.9.6-gate.log` and `VALIDATION.md`.
+The current verified build is **0.9.10-alpha.1 / MSI 0.9.10**, schema 6; the canonical release gate passed 194 tests on 2026-10-12 (evidence: `artifacts/validation/release-0.9.10-gate.log`). User-facing age labels are day ranges only; `ShopAgeBand` names are internal. Publication authorized by the user on 2026-10-12 as GitHub pre-release `v0.9.10-alpha.1` (source, AI handoff files, MSI, portable EXE, manifest, checksums).
+
+Prior: **0.9.9-alpha.1 / MSI 0.9.9**, schema 6. The canonical release gate passed 193 tests on 2026-10-12. Not yet published. Evidence: `artifacts/validation/release-0.9.9-gate.log` and `VALIDATION.md`.
+
+### 0.9.9 age-colored status chips
+
+- `ShopAge.FromDays` defines fixed bands (New 0–7, Average 8–14, Old 15–28, Too old 29+; archived = None). `SearchTransactionsAsync(query, archived, filter)` returns `AgeBand`; `DashboardRecordFilter.Old`/`TooOld` filter by 15+/29+ days, oldest first. The Status column is a `DataGridTemplateColumn` chip using Success/Info/Warning/Danger surface/foreground pairs (contrast-validated per theme) with a legend; hover shows `StatusToolTip`.
+- The 0.9.7 overdue highlight, `OverdueDays` setting, and Overdue filter were removed (never fielded). Unknown `OverdueDays` in older settings files is ignored by deserialization.
+- Active rows' `StatusSummary` excludes Returned devices and is comma-spaced; archived rows keep Returned.
+- `FiftyRecordScenarioTests` exercises 50 synthetic records end to end and renders in a real off-screen window (single-pass offscreen layout can leave star columns unexpanded; real windows do not).
+
+Prior: the superseded 0.9.8 build is **0.9.8-alpha.1 / MSI 0.9.8**, schema 6. The canonical release gate passed 184 tests (0 failed/skipped) on 2026-10-12. Not yet published. Evidence: `artifacts/validation/release-0.9.8-gate.log` and `VALIDATION.md`.
+
+### 0.9.8 Dashboard efficiency and model learning
+
+- Next-step note: `DashboardViewModel.NextStepMessage/NextStepCommand` point at existing commands only (Partial pickup when any device is ready, Documents when archived, none while devices are in work). Search rows now carry `OutstandingDeviceCount`.
+- Row actions: DataGrid context menu, double-click for Documents (rows only), Enter for Open PDF, and `UserControl.InputBindings` Alt+P/C/D and Ctrl+O/P. Plain letters are deliberately not bound because Dashboard routes printable input to search.
+- `IsChartCollapsed` persists as `DashboardChartCollapsed`; ColumnDefinition style triggers give the table the chart's width.
+- Learning: `PartNumberKey` compares parts ignoring case/spacing/punctuation; `ModelNameResolver` (used by `ResolveModelNameAsync` when no exact catalog entry exists) prefers catalog entries with an equal key (most recent), then a single consistent model from saved devices, then an unambiguous option-suffix (#...) base match. Intake reuses a model entered earlier in the same intake and backfills blank models on matching rows; it never overwrites or crosses part numbers.
+
+Prior: the superseded 0.9.7 build is **0.9.7-alpha.1 / MSI 0.9.7**, schema 6. The canonical release gate passed 172 tests (0 failed/skipped), validation, dependency audits, offline review, both publish modes, and MSI creation on 2026-10-11. It is not yet published. Evidence: `artifacts/validation/release-0.9.7-gate.log` and `VALIDATION.md`.
+
+### 0.9.7 Dashboard search, triage, and intake suggestions
+
+- `DashboardViewModel` debounces typing (250 ms) and versions each load so only the newest result set is shown; text typed while Dashboard is busy is searched when it finishes. A complete record QR code never starts a live search; the existing exact lookup handles it and resets the Show filter. The in-box clear button and Esc reset the text and reload immediately.
+- `DatabaseService.SearchTransactionsAsync(query, archivedOnly, filter, overdueDays)` adds Ready-for-pickup and Overdue filters (oldest first), days open, ready-device count, and an overdue flag. Local calendar dates come from the first ten characters of stored ISO timestamps, compared against a `$today` parameter, because the Windows-serviced SQLite returns NULL for the localtime modifier. This also fixed Picked up today, which had always reported 0.
+- Settings: `OverdueDays` (1–365, default 14) and `SavedDashboardSearches` (up to 20). Settings saves read saved searches at save time so Dashboard additions are preserved.
+- Intake: `CatalogSuggestionRanker` orders operator-catalog matches; the popup never takes keyboard focus and opens only for typed text, not scans.
+- Appearance: `ThemeService` offers Graphite (charcoal/teal) beside Dark, Light, and System; validation contrast-checks all three palettes. The Dashboard table shows `ShortTransactionId` (full ID on hover), shorter headers, a 3:1 table/chart split, and only the applicable Days (Active) or Closed (Archive) column, so all columns fit a 1440-pixel window. Status chips were previewed and declined for now.
+- Not done: printable ready-for-pickup call list (offered but needs a decision on content and format).
+
+Prior: the 0.9.6 build is **0.9.6-alpha.1 / MSI 0.9.6**, schema 6. The canonical Windows PowerShell release gate passed 154 tests (0 failed/skipped), validation, dependency audits, offline review, both publish modes, and MSI creation. The user authorized publication of source, AI handoff documents, and verified release assets as `v0.9.6-alpha.1` on 2026-09-25. No installation was performed. Evidence: `artifacts/validation/release-0.9.6-gate.log` and `VALIDATION.md`.
 
 ### 0.9.6 intake printing
 

@@ -330,10 +330,19 @@ public sealed class IntakeViewModel : ObservableObject
                 }
                 if (!string.IsNullOrWhiteSpace(result.SerialNumber)) entry.SerialNumber = result.SerialNumber;
                 if (!string.IsNullOrWhiteSpace(result.AssetTag)) entry.AssetTag = result.AssetTag;
-                if (string.IsNullOrWhiteSpace(entry.ModelName) &&
-                    !string.IsNullOrWhiteSpace(recognition.ModelName))
+                if (string.IsNullOrWhiteSpace(entry.ModelName))
                 {
-                    entry.ModelName = recognition.ModelName;
+                    // A model entered earlier in this intake for the same part is the
+                    // technician's most current answer, ahead of saved recognition data.
+                    var sessionModel = FindSessionModelName(entry.PartNumber, entry);
+                    if (!string.IsNullOrWhiteSpace(sessionModel))
+                    {
+                        entry.ModelName = sessionModel;
+                    }
+                    else if (!string.IsNullOrWhiteSpace(recognition.ModelName))
+                    {
+                        entry.ModelName = recognition.ModelName;
+                    }
                 }
             }
             entry.Feedback = result.Message;
@@ -409,7 +418,9 @@ public sealed class IntakeViewModel : ObservableObject
 
         if (string.IsNullOrWhiteSpace(modelName))
         {
-            modelName = await _database.ResolveModelNameAsync(partNumber) ?? string.Empty;
+            modelName = FindSessionModelName(partNumber, entry)
+                        ?? await _database.ResolveModelNameAsync(partNumber)
+                        ?? string.Empty;
         }
 
         if (entry.IsCommitted && entry.CommittedDevice is not null)
@@ -450,10 +461,55 @@ public sealed class IntakeViewModel : ObservableObject
         entry.ModelName = modelName;
         entry.SerialNumber = serial;
         entry.AssetTag = asset;
+        var filled = FillBlankSessionModels(partNumber, modelName, entry);
+        if (filled > 0)
+        {
+            entry.Feedback += $" Also filled this model on {filled} earlier device(s) with the same part number.";
+        }
         _status.Message = WorkflowStatus;
         OnPropertyChanged(nameof(DeviceCount));
         RaiseWorkflowCanExecuteChanged();
         return true;
+    }
+
+    // Latest model already entered in this intake for an equal part-number key.
+    private string? FindSessionModelName(string? partNumber, DeviceEntryRow? excluded)
+    {
+        return DeviceEntries
+            .Where(item => !ReferenceEquals(item, excluded) &&
+                           item.CommittedDevice is not null &&
+                           PartNumberKey.SameKey(item.CommittedDevice.PartNumber, partNumber) &&
+                           !string.IsNullOrWhiteSpace(item.CommittedDevice.Model))
+            .Select(item => item.CommittedDevice!.Model.Trim())
+            .LastOrDefault();
+    }
+
+    // Fills only blank models on other devices in this intake; never overwrites.
+    private int FillBlankSessionModels(string partNumber, string modelName, DeviceEntryRow source)
+    {
+        if (string.IsNullOrWhiteSpace(modelName))
+        {
+            return 0;
+        }
+
+        var filled = 0;
+        foreach (var item in DeviceEntries)
+        {
+            if (ReferenceEquals(item, source) ||
+                item.CommittedDevice is not { } device ||
+                !string.IsNullOrWhiteSpace(device.Model) ||
+                !PartNumberKey.SameKey(device.PartNumber, partNumber))
+            {
+                continue;
+            }
+
+            device.Model = modelName;
+            item.ModelName = modelName;
+            item.Feedback = $"Model filled from device {source.RowNumber}.";
+            filled++;
+        }
+
+        return filled;
     }
 
     private bool SetEntryError(DeviceEntryRow entry, string message)
@@ -686,6 +742,50 @@ public sealed class IntakeViewModel : ObservableObject
             IsBusy = false;
             RaiseWorkflowCanExecuteChanged();
         }
+    }
+
+    public async Task<IReadOnlyList<ModelCatalogEntry>> GetCatalogSuggestionsAsync(
+        DeviceEntryRow? entry,
+        CatalogSuggestionField field,
+        string? typedText = null)
+    {
+        if (entry is null || !CanEnterDevices)
+        {
+            return [];
+        }
+
+        var typed = typedText ??
+                    (field == CatalogSuggestionField.PartNumber ? entry.PartNumber : entry.ModelName);
+        if (typed.Trim().Length < CatalogSuggestionRanker.MinimumQueryLength)
+        {
+            return [];
+        }
+
+        try
+        {
+            var matches = await _database.GetModelCatalogAsync(typed);
+            return CatalogSuggestionRanker.Rank(matches, typed, field, entry.PartNumber, entry.ModelName);
+        }
+        catch (Exception ex)
+        {
+            // Suggestions are optional; manual entry always remains available.
+            _logger.Warning($"Model catalog suggestions failed: {ex.GetType().Name}.");
+            return [];
+        }
+    }
+
+    public void ApplyCatalogSuggestion(DeviceEntryRow? entry, ModelCatalogEntry? suggestion)
+    {
+        if (entry is null || suggestion is null || !CanEnterDevices)
+        {
+            return;
+        }
+
+        entry.PartNumber = suggestion.PartNumber;
+        entry.ModelName = suggestion.ModelName;
+        entry.Feedback = entry.IsCommitted
+            ? $"Catalog match filled in {suggestion.PartNumber} / {suggestion.ModelName}. Select Update to save it."
+            : $"Catalog match filled in {suggestion.PartNumber} / {suggestion.ModelName}.";
     }
 
     private async Task CaptureModelCatalogMappingsAsync(EquipmentTransaction transaction)

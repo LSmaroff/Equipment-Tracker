@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -77,7 +78,24 @@ public partial class DashboardView : UserControl
         if (_viewModel is not null)
         {
             _viewModel.SearchCommand.CanExecuteChanged += SearchCommand_OnCanExecuteChanged;
+            _viewModel.PropertyChanged += ViewModel_OnPropertyChanged;
+            UpdateScopeColumns();
         }
+    }
+
+    private void ViewModel_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(DashboardViewModel.IsArchiveView))
+        {
+            UpdateScopeColumns();
+        }
+    }
+
+    private void UpdateScopeColumns()
+    {
+        var archive = _viewModel?.IsArchiveView == true;
+        ClosedColumn.Visibility = archive ? Visibility.Visible : Visibility.Collapsed;
+        DaysOpenColumn.Visibility = archive ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void DetachViewModel()
@@ -85,6 +103,7 @@ public partial class DashboardView : UserControl
         if (_viewModel is not null)
         {
             _viewModel.SearchCommand.CanExecuteChanged -= SearchCommand_OnCanExecuteChanged;
+            _viewModel.PropertyChanged -= ViewModel_OnPropertyChanged;
             _viewModel = null;
         }
     }
@@ -172,6 +191,18 @@ public partial class DashboardView : UserControl
 
     private void TransactionSearchBox_OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Escape)
+        {
+            if (_viewModel?.ClearSearchCommand.CanExecute(null) == true)
+            {
+                ClearPendingSearchState();
+                _viewModel.ClearSearchCommand.Execute(null);
+                e.Handled = true;
+            }
+
+            return;
+        }
+
         if (e.Key != Key.Enter)
         {
             return;
@@ -184,6 +215,76 @@ public partial class DashboardView : UserControl
         }
 
         ExecuteSearch(selectAllWhenComplete: true);
+    }
+
+    private DataGridRow? RowFromEvent(RoutedEventArgs e) =>
+        ItemsControl.ContainerFromElement(TransactionGrid, e.OriginalSource as DependencyObject) as DataGridRow;
+
+    private void TransactionGrid_OnMouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        // Rows only; double-clicking a column header still just sorts.
+        if (RowFromEvent(e) is null || _viewModel?.DocumentsCommand.CanExecute(null) != true)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        _viewModel.DocumentsCommand.Execute(null);
+    }
+
+    private void TransactionGrid_OnPreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        // Right-click acts on the row under the pointer, so select it first.
+        if (RowFromEvent(e) is { } row)
+        {
+            TransactionGrid.SelectedItem = row.Item;
+        }
+    }
+
+    private void TransactionGrid_OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter ||
+            Keyboard.Modifiers != ModifierKeys.None ||
+            _viewModel?.OpenSelectedPdfCommand.CanExecute(null) != true)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        _viewModel.OpenSelectedPdfCommand.Execute(null);
+    }
+
+    private void CopyTransactionId_OnClick(object sender, RoutedEventArgs e)
+    {
+        var id = _viewModel?.SelectedTransaction?.TransactionId;
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            return;
+        }
+
+        try
+        {
+            Clipboard.SetText(id);
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            // The clipboard can be briefly locked by another program; copying is optional.
+        }
+    }
+
+    private void ClearSearchButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        ClearPendingSearchState();
+        TransactionSearchBox.Focus();
+        Keyboard.Focus(TransactionSearchBox);
+    }
+
+    private void ClearPendingSearchState()
+    {
+        // A cleared box must never run a queued scan or select-all afterwards.
+        _pendingExactRecordSearch = false;
+        _pendingRecordId = null;
+        _selectAllWhenSearchCompletes = false;
     }
 
     private void TryExecutePendingExactRecordSearch()

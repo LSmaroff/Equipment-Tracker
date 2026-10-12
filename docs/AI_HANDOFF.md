@@ -4,7 +4,15 @@ Start with [../AGENTS.md](../AGENTS.md), then read [PROJECT_STATUS.md](PROJECT_S
 
 ## Published baseline
 
-Current verified release: **0.9.6-alpha.1 / MSI 0.9.6**, schema 6, with all 154 tests and the full canonical release gate passing. Intake now offers Print two 1297 copies after successful finalization, using the existing readable printing and signed-original safeguards. New/reset intake clears the completed print target; errors do not undo finalization. Publication is authorized on 2026-09-25 as `v0.9.6-alpha.1`. See `PROJECT_STATUS.md` and `VALIDATION.md`. The 0.9.4 baseline below is historical context. No installation was performed.
+Current verified build: **0.9.10-alpha.1 / MSI 0.9.10**, 194 tests, published as `v0.9.10-alpha.1` (2026-10-12); age labels shown to users are day ranges only (the user asked not to name the colours).
+
+Prior verified build: **0.9.9-alpha.1 / MSI 0.9.9**, schema 6, 193 tests and the full canonical release gate passing on 2026-10-12; not yet published. Status chips are colored by `ShopAge` bands, replacing the overdue highlight/setting; `FiftyRecordScenarioTests` covers 50 records end to end. Use a real off-screen window when asserting DataGrid star-column widths.
+
+Superseded build: **0.9.8-alpha.1 / MSI 0.9.8**, schema 6, 184 tests and the full canonical release gate passing on 2026-10-12; not yet published. It adds the Dashboard next-step note, row menu/shortcuts, Hide/Show chart, and part-to-model learning (equal keys only). Dashboard shortcuts must use Alt/Ctrl because plain letters route to search.
+
+Superseded build: **0.9.7-alpha.1 / MSI 0.9.7**, schema 6, 172 tests and the full canonical release gate passing on 2026-10-11; not yet published. It adds Dashboard live search/clear, Show filters, Days open, saved searches, result counts, a Graphite theme, a compact 1297 table, and Intake catalog suggestions, and fixes Picked up today. Never use SQLite's localtime modifier here (it returns NULL on winsqlite3). See `PROJECT_STATUS.md`.
+
+Prior verified release: **0.9.6-alpha.1 / MSI 0.9.6**, schema 6, with all 154 tests and the full canonical release gate passing. Intake now offers Print two 1297 copies after successful finalization, using the existing readable printing and signed-original safeguards. New/reset intake clears the completed print target; errors do not undo finalization. Publication is authorized on 2026-09-25 as `v0.9.6-alpha.1`. See `PROJECT_STATUS.md` and `VALIDATION.md`. The 0.9.4 baseline below is historical context. No installation was performed.
 
 - Repository: https://github.com/LSmaroff/Equipment-Tracker
 - Branch: `main`; release tag: `v0.9.4-alpha.1`.

@@ -129,7 +129,8 @@ public sealed class AppServices : IDisposable
             RecordCodes,
             Status,
             Logger,
-            TransactionDocuments);
+            TransactionDocuments,
+            Settings);
         var intake = new IntakeViewModel(
             Workflow,
             CacCertificates,
