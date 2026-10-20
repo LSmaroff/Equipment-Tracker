@@ -4,7 +4,15 @@ This is the living development handoff for the files currently in this folder. U
 
 ## Current snapshot
 
-The current verified build is **0.9.10-alpha.1 / MSI 0.9.10**, schema 6; the canonical release gate passed 194 tests on 2026-10-12 (evidence: `artifacts/validation/release-0.9.10-gate.log`). User-facing age labels are day ranges only; `ShopAgeBand` names are internal. Publication authorized by the user on 2026-10-12 as GitHub pre-release `v0.9.10-alpha.1` (source, AI handoff files, MSI, portable EXE, manifest, checksums).
+The current verified build is **0.9.11-alpha.1 / MSI 0.9.11**, schema 6; 197 tests passed on 2026-10-20 (evidence: `artifacts/validation/release-0.9.11-gate.log`). Publication authorized by the user on 2026-10-20 as GitHub pre-release `v0.9.11-alpha.1`.
+
+### 0.9.11 security update and review fixes
+
+- SDK 10.0.110 bundles .NET 10.0.10, whose System.Security.Cryptography.Pkcs is affected by CVE-2026-84008 / CVE-2026-70162. Because self-contained publishing takes runtime libraries from the runtime pack, a PackageReference alone does not change the shipped copy. The project pins `KnownFrameworkReference` LatestRuntimeFrameworkVersion and `KnownAppHostPack` AppHostPackVersion to 10.0.13 for win-x64 builds only; Debug builds and tests use the installed shared runtime. `publish.ps1` verifies the published Pkcs file version. Remove the pins once the pinned SDK bundles 10.0.13 or later.
+- Local dates use `date(timestamp, $localOffset)` (current offset passed from C#) because signature-derived IssuedAt values are UTC and SQLite's localtime modifier returns NULL here.
+- Model learning excludes legacy Model == PartNumber rows; in-intake backfill skips rows with unsaved typed text; the count shows "N of M" when the 250-row limit applies.
+
+The published release is **0.9.10-alpha.1 / MSI 0.9.10**, schema 6; the canonical release gate passed 194 tests on 2026-10-12 (evidence: `artifacts/validation/release-0.9.10-gate.log`). User-facing age labels are day ranges only; `ShopAgeBand` names are internal. Publication authorized by the user on 2026-10-12 as GitHub pre-release `v0.9.10-alpha.1` (source, AI handoff files, MSI, portable EXE, manifest, checksums).
 
 Prior: **0.9.9-alpha.1 / MSI 0.9.9**, schema 6. The canonical release gate passed 193 tests on 2026-10-12. Not yet published. Evidence: `artifacts/validation/release-0.9.9-gate.log` and `VALIDATION.md`.
 

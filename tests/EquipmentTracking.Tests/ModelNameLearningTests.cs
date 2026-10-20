@@ -59,6 +59,21 @@ public sealed class ModelNameLearningTests
     }
 
     [Fact]
+    public void Resolve_IgnoresLegacyRowsWhoseModelIsThePartNumber()
+    {
+        // Schema-5 migration and pre-v5 journals left Model == PartNumber.
+        var legacy = new[] { new HistoryMapping("A4TH1AV#ABA", "A4TH1AV#ABA"), new HistoryMapping("LEGACY-9", "legacy9") };
+        Assert.Null(Resolve("A4TH1AV#ABA", [], legacy));
+        Assert.Null(Resolve("a4th-1av#aba", [], legacy));
+        Assert.Null(Resolve("A4TH1AV#ABU", [], legacy));
+        Assert.Null(Resolve("LEGACY 9", [], legacy));
+
+        // A real model alongside the legacy row is still found.
+        var mixed = legacy.Append(new HistoryMapping("A4TH1AV", "HP EliteBook 645")).ToArray();
+        Assert.Equal("HP EliteBook 645", Resolve("A4TH1AV#ABA", [], mixed));
+    }
+
+    [Fact]
     public void Resolve_OptionSuffixFallsBackToBasePartOnlyWhenUnambiguous()
     {
         var catalog = new[] { new CatalogMapping("A4TH1AV", "HP EliteBook 645", Older) };
@@ -87,6 +102,11 @@ public sealed class ModelNameLearningTests
             Assert.Equal("HP EliteBook 645", await database.ResolveModelNameAsync("A4TH1AV#ABA"));
             Assert.Equal("Dell Latitude 7420", await database.ResolveModelNameAsync("dell 7420"));
             Assert.Null(await database.ResolveModelNameAsync("UNKNOWN-1"));
+
+            // A legacy device whose Model holds its part number never becomes a "model".
+            Assert.True(await database.InsertTransactionAsync(BuildTransaction("TX-LEARN-2", "SN-L2", "OLD-PART#ABA", "OLD-PART#ABA")));
+            Assert.Null(await database.ResolveModelNameAsync("old-part#aba"));
+            Assert.Null(await database.ResolveModelNameAsync("OLD-PART#ABU"));
         }
         finally
         {
@@ -152,6 +172,21 @@ public sealed class ModelNameLearningTests
             fourth.SerialNumber = "SN-SESSION-4";
             Assert.True(await intake.CommitOrUpdateEntryAsync(fourth));
             Assert.Equal(string.Empty, fourth.CommittedDevice!.Model);
+
+            // Text typed into a saved row's Model box but not yet updated is never replaced.
+            var fifth = intake.DeviceEntries[4];
+            fifth.PartNumber = "SYN-7ZZ";
+            fifth.SerialNumber = "SN-SESSION-5";
+            Assert.True(await intake.CommitOrUpdateEntryAsync(fifth));
+            fifth.ModelName = "Typed But Not Saved";
+            var sixth = intake.DeviceEntries[5];
+            sixth.PartNumber = "syn7zz";
+            sixth.SerialNumber = "SN-SESSION-6";
+            sixth.ModelName = "Other Model";
+            Assert.True(await intake.CommitOrUpdateEntryAsync(sixth));
+            Assert.Equal("Typed But Not Saved", fifth.ModelName);
+            Assert.Equal(string.Empty, fifth.CommittedDevice!.Model);
+
         }
         finally
         {

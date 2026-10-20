@@ -4,7 +4,9 @@ Start with [../AGENTS.md](../AGENTS.md), then read [PROJECT_STATUS.md](PROJECT_S
 
 ## Published baseline
 
-Current verified build: **0.9.10-alpha.1 / MSI 0.9.10**, 194 tests, published as `v0.9.10-alpha.1` (2026-10-12); age labels shown to users are day ranges only (the user asked not to name the colours).
+Current verified build: **0.9.11-alpha.1 / MSI 0.9.11**, 197 tests, published as `v0.9.11-alpha.1` (2026-10-20). It pins the .NET 10.0.13 runtime and app host for self-contained builds (CVE-2026-84008 / CVE-2026-70162); the NuGet audit cannot see runtime-bundled libraries, so check shipped file versions when runtime advisories appear.
+
+Published release: **0.9.10-alpha.1 / MSI 0.9.10**, 194 tests, published as `v0.9.10-alpha.1` (2026-10-12); age labels shown to users are day ranges only (the user asked not to name the colours).
 
 Prior verified build: **0.9.9-alpha.1 / MSI 0.9.9**, schema 6, 193 tests and the full canonical release gate passing on 2026-10-12; not yet published. Status chips are colored by `ShopAge` bands, replacing the overdue highlight/setting; `FiftyRecordScenarioTests` covers 50 records end to end. Use a real off-screen window when asserting DataGrid star-column widths.
 

@@ -484,7 +484,8 @@ public sealed class IntakeViewModel : ObservableObject
             .LastOrDefault();
     }
 
-    // Fills only blank models on other devices in this intake; never overwrites.
+    // Fills only blank models on other devices in this intake; never overwrites a
+    // saved model or text a technician has typed into a row but not yet saved.
     private int FillBlankSessionModels(string partNumber, string modelName, DeviceEntryRow source)
     {
         if (string.IsNullOrWhiteSpace(modelName))
@@ -498,6 +499,7 @@ public sealed class IntakeViewModel : ObservableObject
             if (ReferenceEquals(item, source) ||
                 item.CommittedDevice is not { } device ||
                 !string.IsNullOrWhiteSpace(device.Model) ||
+                !string.IsNullOrWhiteSpace(item.ModelName) ||
                 !PartNumberKey.SameKey(device.PartNumber, partNumber))
             {
                 continue;

@@ -1,4 +1,10 @@
-# Files changed in 0.9.10-alpha.1
+# Files changed in 0.9.11-alpha.1
+
+- `EquipmentTracking.App.csproj`: System.Security.Cryptography.Pkcs 10.0.13 reference; win-x64 builds pin `KnownFrameworkReference` LatestRuntimeFrameworkVersion and `KnownAppHostPack` AppHostPackVersion to 10.0.13. `validate.ps1` requires both pins and the package version; `publish.ps1` fails if the published Pkcs file predates 10.0.13.
+- `DatabaseService`: local dates via `date(x, $localOffset)`; history fallback excludes Model == PartNumber rows. `ModelNameResolver`: never returns a part number as a model. `IntakeViewModel`: backfill skips rows with unsaved typed text. `DashboardViewModel`: "N of M" when the load limit hides records.
+- Tests: legacy part rows, UTC-dated intakes, unsaved typed models, 250-row limit (197 total). Version 0.9.11.
+
+## Files changed in 0.9.10-alpha.1
 
 - `DashboardView` legend, `DashboardViewModel` filter names, `ShopAge.Describe`, `RecentTransactionItem.AgeDescription`, and help text show day ranges only; tests assert the legend and descriptions. Version 0.9.10 (schema 6).
 

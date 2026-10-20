@@ -13,9 +13,9 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\EquipmentTrackingPlatform.ico</ApplicationIcon>
     <Platforms>AnyCPU</Platforms>
-    <Version>0.9.10-alpha.1</Version>
-    <FileVersion>0.9.10.1</FileVersion>
-    <AssemblyVersion>0.9.10.0</AssemblyVersion>
+    <Version>0.9.11-alpha.1</Version>
+    <FileVersion>0.9.11.1</FileVersion>
+    <AssemblyVersion>0.9.11.0</AssemblyVersion>
     <InvariantGlobalization>false</InvariantGlobalization>
     <Deterministic>true</Deterministic>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
@@ -32,6 +32,9 @@
     <PackageReference Include="SQLitePCLRaw.bundle_winsqlite3" Version="2.1.11" />
     <PackageReference Include="PDFsharp-WPF" Version="6.2.4" />
     <PackageReference Include="QRCoder" Version="1.8.0" />
+    <!-- Lifts PDFsharp-WPF's transitive 8.0.1 (CVE-2026-84008, CVE-2026-70162) for restore and
+         auditing. The copy that ships comes from the runtime pack pinned below. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
   </ItemGroup>
 
   <ItemGroup>
@@ -46,4 +49,14 @@
     </None>
   </ItemGroup>
 
+  <!-- Self-contained (win-x64) builds bundle the .NET runtime. Ship the 10.0.13 servicing
+       runtime, which fixes CVE-2026-84008 and CVE-2026-70162 in System.Security.Cryptography.Pkcs
+       (used to parse PDF signatures); SDK 10.0.110 would otherwise bundle 10.0.10. Debug builds
+       and tests keep using the installed shared runtime. -->
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == 'win-x64'">
+    <KnownFrameworkReference Update="Microsoft.NETCore.App;Microsoft.WindowsDesktop.App;Microsoft.WindowsDesktop.App.WPF;Microsoft.WindowsDesktop.App.WindowsForms"
+                             LatestRuntimeFrameworkVersion="10.0.13" />
+    <!-- The launcher (apphost / single-file host, which embeds CoreCLR) must match the runtime. -->
+    <KnownAppHostPack Update="Microsoft.NETCore.App" AppHostPackVersion="10.0.13" />
+  </ItemGroup>
 </Project>

@@ -813,14 +813,16 @@ public sealed class DatabaseService : IDeviceRecognitionDataSource
             SELECT
                 (SELECT COUNT(*) FROM Devices d JOIN Transactions t ON t.Id=d.TransactionId
                  WHERE t.IsArchived=0 AND d.Status <> 'Returned'),
-                (SELECT COUNT(*) FROM Devices WHERE Status='Returned' AND substr(ReturnedAt,1,10)=$today),
+                (SELECT COUNT(*) FROM Devices WHERE Status='Returned' AND date(ReturnedAt, $localOffset)=$today),
                 (SELECT COUNT(*) FROM Transactions WHERE IsArchived=0),
                 (SELECT COUNT(*) FROM Transactions WHERE IsArchived=1);
             """;
-        // The Windows-serviced SQLite build returns NULL for the localtime
-        // date modifier. Timestamps are stored with their local offset, so their first
-        // ten characters are the local calendar date; compare with today's here.
+        // The Windows-serviced SQLite build returns NULL for the localtime date
+        // modifier, and stored timestamps may carry any offset (signature times are
+        // UTC). date(x, $localOffset) converts each one to this workstation's local
+        // calendar date; compare that with today's local date.
         command.Parameters.AddWithValue("$today", LocalToday());
+        command.Parameters.AddWithValue("$localOffset", LocalOffsetModifier());
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         await reader.ReadAsync(cancellationToken);
         return new DashboardSummary
@@ -880,7 +882,7 @@ public sealed class DatabaseService : IDeviceRecognitionDataSource
                        WHEN t.IsArchived = 1 OR d.Status <> 'Returned' THEN d.Status END), '') AS StatusSummary,
                    COALESCE(SUM(CASE WHEN d.Status = $ready COLLATE NOCASE THEN 1 ELSE 0 END), 0) AS ReadyCount,
                    COALESCE(SUM(CASE WHEN d.Status <> 'Returned' THEN 1 ELSE 0 END), 0) AS OutstandingCount,
-                   CAST(julianday($today) - julianday(substr(t.IssuedAt,1,10)) AS INTEGER) AS DaysOpen
+                   CAST(julianday($today) - julianday(date(t.IssuedAt, $localOffset)) AS INTEGER) AS DaysOpen
             FROM Transactions t
             LEFT JOIN Devices d ON d.TransactionId = t.Id
             WHERE t.IsArchived = $archived
@@ -895,7 +897,7 @@ public sealed class DatabaseService : IDeviceRecognitionDataSource
               AND ($filter <> 1 OR EXISTS (SELECT 1 FROM Devices rd
                    WHERE rd.TransactionId=t.Id AND rd.Status = $ready COLLATE NOCASE))
               AND ($minimumAgeDays = 0 OR
-                   julianday($today) - julianday(substr(t.IssuedAt,1,10)) >= $minimumAgeDays)
+                   julianday($today) - julianday(date(t.IssuedAt, $localOffset)) >= $minimumAgeDays)
             GROUP BY t.Id
             ORDER BY CASE WHEN $minimumAgeDays > 0 THEN julianday(t.IssuedAt) END ASC,
                      COALESCE(t.ClosedAt, t.IssuedAt) DESC
@@ -908,6 +910,7 @@ public sealed class DatabaseService : IDeviceRecognitionDataSource
         command.Parameters.AddWithValue("$filter", (int)filter);
         command.Parameters.AddWithValue("$minimumAgeDays", minimumAgeDays);
         command.Parameters.AddWithValue("$today", LocalToday());
+        command.Parameters.AddWithValue("$localOffset", LocalOffsetModifier());
         command.Parameters.AddWithValue("$limit", Math.Clamp(limit, 1, 1000));
 
         var results = new List<RecentTransactionItem>();
@@ -1044,6 +1047,8 @@ public sealed class DatabaseService : IDeviceRecognitionDataSource
                 SELECT PartNumber, TRIM(Model)
                 FROM Devices
                 WHERE TRIM(PartNumber) <> '' AND TRIM(Model) <> ''
+                  -- Pre-schema-5 rows copied the part number into Model; not a model name.
+                  AND UPPER(TRIM(Model)) <> UPPER(TRIM(PartNumber))
                 GROUP BY PartNumber COLLATE NOCASE, TRIM(Model) COLLATE NOCASE;
                 """;
             await using var reader = await historyCommand.ExecuteReaderAsync(cancellationToken);
@@ -2527,4 +2532,13 @@ public sealed class DatabaseService : IDeviceRecognitionDataSource
 
     private static string LocalToday() =>
         DateTimeOffset.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    // SQLite date modifier that shifts a UTC-normalized timestamp to local time,
+    // e.g. "-360 minutes". Uses the current offset (an hour off only for records
+    // created on the other side of a daylight-saving change, near midnight).
+    private static string LocalOffsetModifier() =>
+        string.Format(
+            CultureInfo.InvariantCulture,
+            "{0:+0;-0;+0} minutes",
+            (int)DateTimeOffset.Now.Offset.TotalMinutes);
 }

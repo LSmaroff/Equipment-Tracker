@@ -1,6 +1,22 @@
-# Validation report — 0.9.10-alpha.1
+# Validation report — 0.9.11-alpha.1
 
-## Windows release gate verified for 0.9.10 — 2026-10-12
+## Windows release gate verified for 0.9.11 — 2026-10-20
+
+The canonical release gate passed with exit code 0 in 73 seconds: 197 tests passed, 0 failed, 0 skipped; validation, both dependency audits, offline-runtime review, both publish modes, and MSI creation passed. Full output: `artifacts/validation/release-0.9.11-gate.log`.
+
+Application `0.9.11-alpha.1`, file/assembly `0.9.11.1` / `0.9.11.0`, MSI `0.9.11`, schema 6. Manifest created `2026-10-20T00:05:28.8532222-06:00`, `UNSIGNED SYNTHETIC-DATA PILOT ONLY`.
+
+- EXE: 70,405,168 bytes; SHA-256 `c8d6448da5c423097baaa03b254527bb8b6ae95e40a4ed53e2043cbf85797145`.
+- MSI: 58,293,926 bytes; SHA-256 `218fe022a90ab6749b24cbd6a516a1b8b801a3e76df230219f6caece592b536c`.
+- Manifest: SHA-256 `e143068ac9440897d8bef1b37d038d7c4428bb99087df11ef255d4d560dbfe43`.
+
+Runtime verification: the conventional payload's `System.Security.Cryptography.Pkcs.dll`, `coreclr.dll`, and `hostfxr.dll` are 10.0.1326.50504 (.NET 10.0.13). The portable EXE contains only 10.0.13 runtime version stamps, including its single-file host; the remaining 10.0.1026 string belongs to the Microsoft.Data.Sqlite.Core 10.0.10 package. 0.9.10 and earlier shipped Pkcs/CoreCLR 10.0.1026 (.NET 10.0.10), affected by CVE-2026-84008 and CVE-2026-70162. Tests run on the installed 10.0.10 shared runtime; the shipped app uses the 10.0.13 patch of the same release line. The packaged app was not launched on this workstation because it has no alternate data root.
+
+Ultrareview (cloud, `v0.9.6-alpha.1..9659c64`) reported five findings: four were confirmed and fixed with regression tests; the fifth (catalog/history scan cost on uncatalogued parts) was assessed as negligible for a local single-workstation SQLite database and left unchanged to avoid a schema migration.
+
+Publication authorized by the user on 2026-10-20 as GitHub pre-release `v0.9.11-alpha.1`. No installation or operational-data modification was performed by the assistant.
+
+## Published release — 0.9.10-alpha.1 — 2026-10-12
 
 The canonical `.\scripts\build-release.ps1 -AllowUnsignedPilotBuild` command passed with exit code 0 in 72 seconds: 194 tests passed, 0 failed, 0 skipped; repository validation, both dependency audits, offline-runtime review, both publish modes, and MSI creation passed. Full output: `artifacts/validation/release-0.9.10-gate.log`. Change from 0.9.9: day-range-only legend, hover, and filter labels; the 50-record scenario passed unchanged.
 

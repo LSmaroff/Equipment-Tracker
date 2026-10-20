@@ -23,11 +23,13 @@ public static class ModelNameResolver
             return null;
         }
 
+        // A "model" equal to a part number (legacy rows stored the part number in
+        // Model) is never a usable name, for that part or any variant of it.
         var catalogItems = catalog
-            .Where(item => !string.IsNullOrWhiteSpace(item.ModelName))
+            .Where(item => IsModelName(item.ModelName, item.PartNumber, partNumber))
             .ToArray();
         var historyItems = history
-            .Where(item => !string.IsNullOrWhiteSpace(item.ModelName))
+            .Where(item => IsModelName(item.ModelName, item.PartNumber, partNumber))
             .ToArray();
 
         var catalogMatches = catalogItems
@@ -62,6 +64,15 @@ public static class ModelNameResolver
                 .Where(item => PartNumberKey.Base(item.PartNumber) == baseKey)
                 .Select(item => item.ModelName));
         return SingleModel(baseModels);
+    }
+
+    private static bool IsModelName(string? model, string? itsPart, string? requestedPart)
+    {
+        var key = PartNumberKey.Normalize(model);
+        return key.Length > 0 &&
+               key != PartNumberKey.Normalize(itsPart) &&
+               key != PartNumberKey.Normalize(requestedPart) &&
+               PartNumberKey.Base(model) != PartNumberKey.Base(requestedPart);
     }
 
     private static string? SingleModel(IEnumerable<string> models)

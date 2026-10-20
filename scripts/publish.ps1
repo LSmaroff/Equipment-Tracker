@@ -88,6 +88,17 @@ Invoke-DotNetCommand `
     ) `
     -FailureMessage 'Installed-payload publish failed'
 
+# The bundled runtime must include the CVE-2026-84008 / CVE-2026-70162 fix (.NET 10.0.13+);
+# PDF signature parsing uses System.Security.Cryptography.Pkcs.
+$pkcsPath = Join-Path $installedOutput 'System.Security.Cryptography.Pkcs.dll'
+if (-not (Test-Path -LiteralPath $pkcsPath)) {
+    throw 'Published payload is missing System.Security.Cryptography.Pkcs.dll.'
+}
+$pkcsVersion = [version](Get-Item -LiteralPath $pkcsPath).VersionInfo.FileVersion
+if ($pkcsVersion -lt [version]'10.0.1326.0') {
+    throw "Published System.Security.Cryptography.Pkcs.dll $pkcsVersion predates the .NET 10.0.13 security fix."
+}
+
 Invoke-DotNetCommand `
     -Arguments @(
         'publish',

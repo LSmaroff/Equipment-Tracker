@@ -144,7 +144,7 @@ if ($null -eq $nugetOrgSource -or $nugetOrgSource.GetAttribute('value') -ne 'htt
 
 $projectPath = Join-Path $root 'src\EquipmentTracking.App\EquipmentTracking.App.csproj'
 [xml]$project = Get-Content $projectPath -Raw
-$expectedApplicationVersion = '0.9.10-alpha.1'
+$expectedApplicationVersion = '0.9.11-alpha.1'
 $expectedVersionMatch = [regex]::Match(
     $expectedApplicationVersion,
     '^(?<msi>\d+\.\d+\.\d+)-alpha\.(?<revision>\d+)$')
@@ -222,6 +222,8 @@ $requiredAppPackageVersions = [ordered]@{
     'SQLitePCLRaw.bundle_winsqlite3' = '2.1.11'
     'PDFsharp-WPF' = '6.2.4'
     QRCoder = '1.8.0'
+    # CVE-2026-84008 / CVE-2026-70162: the runtime-bundled and PDFsharp-provided copies are vulnerable.
+    'System.Security.Cryptography.Pkcs' = '10.0.13'
 }
 foreach ($entry in $requiredAppPackageVersions.GetEnumerator()) {
     $node = $packageReferenceNodes | Where-Object { $_.GetAttribute('Include') -eq $entry.Key } | Select-Object -First 1
@@ -229,6 +231,14 @@ foreach ($entry in $requiredAppPackageVersions.GetEnumerator()) {
     if ($actual -ne $entry.Value) {
         throw "Package $($entry.Key) must be version $($entry.Value); found '$actual'."
     }
+}
+
+$projectText = Get-Content $projectPath -Raw
+if ($projectText -notmatch 'KnownFrameworkReference Update="Microsoft\.NETCore\.App;Microsoft\.WindowsDesktop\.App[^"]*"\s+LatestRuntimeFrameworkVersion="10\.0\.13"') {
+    throw 'Self-contained builds must pin the .NET 10.0.13 servicing runtime (CVE-2026-84008 / CVE-2026-70162).'
+}
+if ($projectText -notmatch 'KnownAppHostPack Update="Microsoft\.NETCore\.App"\s+AppHostPackVersion="10\.0\.13"') {
+    throw 'The apphost / single-file host (which embeds CoreCLR) must match the pinned 10.0.13 runtime.'
 }
 
 $testProjectPath = Join-Path $root 'tests\EquipmentTracking.Tests\EquipmentTracking.Tests.csproj'

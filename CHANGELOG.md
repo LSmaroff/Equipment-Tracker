@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.11-alpha.1
+
+### Security
+- Security: CVE-2026-84008 (high) and CVE-2026-70162 (moderate) are .NET denial-of-service flaws in System.Security.Cryptography.Pkcs, which the app uses to read PDF signatures. Self-contained builds through 0.9.10 bundled the vulnerable .NET 10.0.10 runtime (the package audit cannot see runtime-bundled libraries). 0.9.11 pins the 10.0.13 servicing runtime and app host for both the MSI payload and the portable EXE, and lifts PDFsharp-WPF's transitive Pkcs 8.0.1. The validator requires the pins and the publish script fails if the published Pkcs library predates 10.0.13.
+
+### Fixed (code review)
+- Model learning ignored legacy rows whose Model held the part number (from schema-5 migration or pre-v5 journals); such values are never offered as a model name.
+- Days in shop, status-chip colours, the 15+/29+ filters, and Picked up today now use each timestamp's local calendar date. Intakes dated by a UTC signature time could previously be a day off near midnight.
+- Filling models within an intake never replaces text typed into a row that has not been updated yet.
+- The record count shows "N of M" when the 250-row load limit hides older records.
+
+- MSI version advances to 0.9.11; schema remains 6. Tests: 197.
+
 ## 0.9.10-alpha.1
 
 - Status-colour legend, chip hover text, and Show filter options use day ranges only (0–7 days, 8–14 days, 15–28 days, 29+ days; "15+ days in shop", "29+ days in shop") instead of New / Average / Old / Too old names. Colours and boundaries are unchanged.

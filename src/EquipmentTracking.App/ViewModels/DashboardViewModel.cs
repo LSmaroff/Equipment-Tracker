@@ -294,7 +294,8 @@ public sealed class DashboardViewModel : ObservableObject
             var shown = Transactions.Count;
             var total = Math.Max(shown, IsArchiveView ? ArchivedTransactionCount : ActiveTransactionCount);
             var noun = total == 1 ? "record" : "records";
-            return _appliedQuery.Length > 0 || _appliedFilter != DashboardRecordFilter.All
+            // Also show "of M" when the load limit hides older records.
+            return _appliedQuery.Length > 0 || _appliedFilter != DashboardRecordFilter.All || shown < total
                 ? $"{shown} of {total} {noun}"
                 : $"{shown} {(shown == 1 ? "record" : "records")}";
         }

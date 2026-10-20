@@ -44,6 +44,44 @@ public sealed class DashboardLiveSearchTests
         Assert.Equal(MidReadyId, Assert.Single(readyAndText).TransactionId);
     }
 
+    [Fact]
+    public async Task DaysOpen_UsesLocalDateEvenWhenIssuedAtIsStoredInUtc()
+    {
+        // Signature times are stored with a +00:00 offset. Pick a local time whose UTC
+        // date differs from the local date (late evening west of UTC, early morning east).
+        using var fixture = await Fixture.CreateAsync();
+        var offset = DateTimeOffset.Now.Offset;
+        var localTime = offset < TimeSpan.Zero ? new TimeSpan(23, 30, 0) : new TimeSpan(0, 30, 0);
+        var issuedLocal = new DateTimeOffset(DateTime.Today.AddDays(-15).Add(localTime), offset);
+        var transaction = Fixture.BuildTransactionForTest("TX-20260101-000000-UTCSIGN1", "Utcsigned", "TICKET-UTC",
+            issuedLocal.ToUniversalTime(), DeviceStatusCatalog.InShop);
+        Assert.True(await fixture.Database.InsertTransactionAsync(transaction));
+
+        var row = Assert.Single(await fixture.Database.SearchTransactionsAsync(
+            "Utcsigned", archivedOnly: false, DashboardRecordFilter.All));
+        Assert.Equal(15, row.DaysOpen);
+        Assert.Equal(ShopAgeBand.Old, row.AgeBand);
+        Assert.Contains(await fixture.Database.SearchTransactionsAsync(string.Empty, archivedOnly: false, DashboardRecordFilter.Old),
+            item => item.TransactionId == transaction.Id);
+    }
+
+    [Fact]
+    public async Task ResultCount_ShowsTotalWhenTheLoadLimitHidesRecords()
+    {
+        using var fixture = await Fixture.CreateAsync();
+        for (var index = 0; index < 250; index++)
+        {
+            Assert.True(await fixture.Database.InsertTransactionAsync(Fixture.BuildTransactionForTest(
+                $"TX-20261001-000000-BULK{index:D4}", $"Bulk{index}", $"BULK-{index}",
+                DateTimeOffset.Now.AddDays(-1), DeviceStatusCatalog.InShop)));
+        }
+
+        var viewModel = fixture.CreateViewModel();
+        await viewModel.RefreshAsync();
+        Assert.Equal(250, viewModel.Transactions.Count);
+        Assert.Equal("250 of 253 records", viewModel.ResultCountText);
+    }
+
     [Theory]
     [InlineData(0, ShopAgeBand.New)]
     [InlineData(7, ShopAgeBand.New)]
@@ -342,6 +380,10 @@ public sealed class DashboardLiveSearchTests
                 // Cleanup must not hide the test result.
             }
         }
+
+        public static EquipmentTransaction BuildTransactionForTest(
+            string id, string lastName, string ticket, DateTimeOffset issuedAt, string status) =>
+            BuildTransaction(id, lastName, ticket, issuedAt, status);
 
         private static EquipmentTransaction BuildTransaction(
             string id,
