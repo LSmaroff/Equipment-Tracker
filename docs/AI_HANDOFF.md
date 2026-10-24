@@ -25,7 +25,7 @@ Prior verified release: **0.9.6-alpha.1 / MSI 0.9.6**, schema 6, with all 154 te
 
 ## Preserve these behaviors
 
-New Intake customer text remains authoritative independently of signer identity. Model names support spaces, Dashboard typing/scanning routes to search, and pie-chart hover highlights remain intact. Existing check-in and full closeout workflows are unchanged.
+New Intake customer text remains authoritative independently of signer identity. Model names support spaces, Dashboard typing/scanning routes to search, and the redesigned Dashboard keeps every command and named element the code-behind uses (Device distribution is now a bar list; the PieChart control is unused). Existing check-in and full closeout workflows are unchanged.
 
 Partial pickup selects/scans multiple devices from one 1297, prepares a separate copy from the preserved signed intake, crosses out only that pickup's selected devices, and requires a new verified Pickup Signature before marking them Returned. All signed receipts stay beneath the same parent record; the final subset archives the parent. Preserve transactional persistence, recovery, original signed documents, audit evidence, migration, backup, and restore protections.
 
