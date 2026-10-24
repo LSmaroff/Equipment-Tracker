@@ -11,6 +11,15 @@
         WindowStartupLocation="CenterScreen"
         Style="{StaticResource DialogWindowStyle}"
         Background="{DynamicResource AppBackgroundBrush}">
+    <!-- Section shortcuts reuse NavigateCommand; Ctrl+digit leaves plain letters for Dashboard type-anywhere search. -->
+    <Window.InputBindings>
+        <KeyBinding Modifiers="Control" Key="D1" Command="{Binding NavigateCommand}" CommandParameter="Dashboard" />
+        <KeyBinding Modifiers="Control" Key="D2" Command="{Binding NavigateCommand}" CommandParameter="Intake" />
+        <KeyBinding Modifiers="Control" Key="D3" Command="{Binding NavigateCommand}" CommandParameter="Returns" />
+        <KeyBinding Modifiers="Control" Key="D4" Command="{Binding NavigateCommand}" CommandParameter="Recovery" />
+        <KeyBinding Modifiers="Control" Key="D5" Command="{Binding NavigateCommand}" CommandParameter="HowToUse" />
+        <KeyBinding Modifiers="Control" Key="D6" Command="{Binding NavigateCommand}" CommandParameter="Settings" />
+    </Window.InputBindings>
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="268" />
@@ -72,8 +81,9 @@
                                 Tag="{Binding IsDashboardSelected, Mode=OneWay, StringFormat={}{0}}"
                                 Command="{Binding NavigateCommand}"
                                 CommandParameter="Dashboard"
-                                ToolTip="View active and archived 1297 transactions"
-                                automation:AutomationProperties.Name="Dashboard">
+                                ToolTip="View active and archived 1297 transactions (Ctrl+1)"
+                                automation:AutomationProperties.Name="Dashboard"
+                                automation:AutomationProperties.AcceleratorKey="Ctrl+1">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="28" />
@@ -88,8 +98,9 @@
                                 Tag="{Binding IsIntakeSelected, Mode=OneWay, StringFormat={}{0}}"
                                 Command="{Binding NavigateCommand}"
                                 CommandParameter="Intake"
-                                ToolTip="Create and sign a new 1297"
-                                automation:AutomationProperties.Name="New intake">
+                                ToolTip="Create and sign a new 1297 (Ctrl+2)"
+                                automation:AutomationProperties.Name="New intake"
+                                automation:AutomationProperties.AcceleratorKey="Ctrl+2">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="28" />
@@ -104,8 +115,9 @@
                                 Tag="{Binding IsReturnsSelected, Mode=OneWay, StringFormat={}{0}}"
                                 Command="{Binding NavigateCommand}"
                                 CommandParameter="Returns"
-                                ToolTip="Search equipment and update device status"
-                                automation:AutomationProperties.Name="Equipment status">
+                                ToolTip="Search equipment and update device status (Ctrl+3)"
+                                automation:AutomationProperties.Name="Equipment status"
+                                automation:AutomationProperties.AcceleratorKey="Ctrl+3">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="28" />
@@ -120,8 +132,9 @@
                                 Tag="{Binding IsRecoverySelected, Mode=OneWay, StringFormat={}{0}}"
                                 Command="{Binding NavigateCommand}"
                                 CommandParameter="Recovery"
-                                ToolTip="Resume or safely roll back interrupted work"
-                                automation:AutomationProperties.Name="Recovery">
+                                ToolTip="Resume or safely roll back interrupted work (Ctrl+4)"
+                                automation:AutomationProperties.Name="Recovery"
+                                automation:AutomationProperties.AcceleratorKey="Ctrl+4">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="28" />
@@ -141,8 +154,9 @@
                                 Tag="{Binding IsHowToUseSelected, Mode=OneWay, StringFormat={}{0}}"
                                 Command="{Binding NavigateCommand}"
                                 CommandParameter="HowToUse"
-                                ToolTip="Open the local operator guide"
-                                automation:AutomationProperties.Name="How to use">
+                                ToolTip="Open the local operator guide (Ctrl+5)"
+                                automation:AutomationProperties.Name="How to use"
+                                automation:AutomationProperties.AcceleratorKey="Ctrl+5">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="28" />
@@ -157,8 +171,9 @@
                                 Tag="{Binding IsSettingsSelected, Mode=OneWay, StringFormat={}{0}}"
                                 Command="{Binding NavigateCommand}"
                                 CommandParameter="Settings"
-                                ToolTip="Configure local files, readiness, and retention"
-                                automation:AutomationProperties.Name="Settings">
+                                ToolTip="Configure local files, readiness, and retention (Ctrl+6)"
+                                automation:AutomationProperties.Name="Settings"
+                                automation:AutomationProperties.AcceleratorKey="Ctrl+6">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="28" />
@@ -292,6 +307,7 @@
                            VerticalAlignment="Center"
                            Foreground="{DynamicResource TextSecondaryBrush}"
                            TextTrimming="CharacterEllipsis"
+                           ToolTip="{Binding StatusMessage}"
                            automation:AutomationProperties.LiveSetting="Polite" />
                 <TextBlock Grid.Column="3"
                            Text="Offline-capable"

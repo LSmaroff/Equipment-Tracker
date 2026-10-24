@@ -2,6 +2,55 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore">
+    <UserControl.Resources>
+        <!-- Explains why the device and details sections are disabled; uses existing view-model state only. -->
+        <Style x:Key="SectionLockHintPanelStyle" TargetType="Border" BasedOn="{StaticResource InsetPanelStyle}">
+            <Setter Property="Margin" Value="0,12,0,0" />
+            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HasActiveTransaction}" Value="False">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsPdfPrepared}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="SectionLockHintTextStyle" TargetType="TextBlock" BasedOn="{StaticResource SupportingTextStyle}">
+            <Setter Property="Text" Value="Available after you create a working 1297 in step 1." />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsPdfPrepared}" Value="True">
+                    <Setter Property="Text" Value="Locked after the PDF is prepared. To change these values, use Reset transaction in step 4; it clears this intake." />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <!-- Step markers swap the number for a check once their step is done (Tag carries the done flag). -->
+        <Style x:Key="StepNumberTextStyle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="StepCheckTextStyle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="Text" Value="&#xE73E;" />
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+            <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
     <ScrollViewer ScrollViewer.ScrollChanged="IntakeScrollViewer_OnScrollChanged"
                   VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
@@ -56,6 +105,10 @@
                             <Border.Style>
                                 <Style TargetType="Border" BasedOn="{StaticResource StepNumberStyle}">
                                     <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasActiveTransaction}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource SuccessSurfaceBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource SuccessBrush}" />
+                                        </DataTrigger>
                                         <DataTrigger Binding="{Binding IsCreateStage}" Value="True">
                                             <Setter Property="Background" Value="{DynamicResource AccentLightBrush}" />
                                             <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
@@ -63,7 +116,12 @@
                                     </Style.Triggers>
                                 </Style>
                             </Border.Style>
-                            <TextBlock Text="1" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Grid>
+                                <TextBlock Text="1" Tag="{Binding HasActiveTransaction, Mode=OneWay, StringFormat={}{0}}" Style="{StaticResource StepNumberTextStyle}" />
+                                <TextBlock Tag="{Binding HasActiveTransaction, Mode=OneWay, StringFormat={}{0}}"
+                                           Style="{StaticResource StepCheckTextStyle}"
+                                           automation:AutomationProperties.Name="Step 1, Create, complete" />
+                            </Grid>
                         </Border>
                         <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="Create" Style="{StaticResource CardTitleStyle}" />
@@ -82,6 +140,10 @@
                             <Border.Style>
                                 <Style TargetType="Border" BasedOn="{StaticResource StepNumberStyle}">
                                     <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasDevices}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource SuccessSurfaceBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource SuccessBrush}" />
+                                        </DataTrigger>
                                         <DataTrigger Binding="{Binding IsDeviceStage}" Value="True">
                                             <Setter Property="Background" Value="{DynamicResource AccentLightBrush}" />
                                             <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
@@ -89,7 +151,12 @@
                                     </Style.Triggers>
                                 </Style>
                             </Border.Style>
-                            <TextBlock Text="2" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Grid>
+                                <TextBlock Text="2" Tag="{Binding HasDevices, Mode=OneWay, StringFormat={}{0}}" Style="{StaticResource StepNumberTextStyle}" />
+                                <TextBlock Tag="{Binding HasDevices, Mode=OneWay, StringFormat={}{0}}"
+                                           Style="{StaticResource StepCheckTextStyle}"
+                                           automation:AutomationProperties.Name="Step 2, Devices, complete" />
+                            </Grid>
                         </Border>
                         <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="Devices" Style="{StaticResource CardTitleStyle}" />
@@ -108,6 +175,10 @@
                             <Border.Style>
                                 <Style TargetType="Border" BasedOn="{StaticResource StepNumberStyle}">
                                     <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsSignatureStage}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource SuccessSurfaceBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource SuccessBrush}" />
+                                        </DataTrigger>
                                         <DataTrigger Binding="{Binding IsDetailsStage}" Value="True">
                                             <Setter Property="Background" Value="{DynamicResource AccentLightBrush}" />
                                             <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
@@ -115,7 +186,12 @@
                                     </Style.Triggers>
                                 </Style>
                             </Border.Style>
-                            <TextBlock Text="3" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Grid>
+                                <TextBlock Text="3" Tag="{Binding IsSignatureStage, Mode=OneWay, StringFormat={}{0}}" Style="{StaticResource StepNumberTextStyle}" />
+                                <TextBlock Tag="{Binding IsSignatureStage, Mode=OneWay, StringFormat={}{0}}"
+                                           Style="{StaticResource StepCheckTextStyle}"
+                                           automation:AutomationProperties.Name="Step 3, Details, complete" />
+                            </Grid>
                         </Border>
                         <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="Details" Style="{StaticResource CardTitleStyle}" />
@@ -218,6 +294,20 @@
                             <TextBlock Text="2. Scan or enter all devices" Style="{StaticResource SectionTitleStyle}" />
                             <TextBlock Text="Scanner input is submitted automatically when the scan stops. Enter remains available for manual Add or Update. Saved rows remain editable until the PDF is prepared."
                                        Style="{StaticResource PageSubtitleStyle}" />
+                            <Border Style="{StaticResource SectionLockHintPanelStyle}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="&#xE72E;"
+                                               Style="{StaticResource ButtonIconStyle}"
+                                               VerticalAlignment="Top"
+                                               Margin="0,3,8,0"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBlock Grid.Column="1" Style="{StaticResource SectionLockHintTextStyle}" />
+                                </Grid>
+                            </Border>
                         </StackPanel>
                         <Border Grid.Column="1" Style="{StaticResource StatusPillStyle}" VerticalAlignment="Top">
                             <TextBlock Text="{Binding DeviceCount, StringFormat=Devices: {0}}"
@@ -430,6 +520,20 @@
                             <TextBlock Text="3. Complete customer and ticket details" Style="{StaticResource SectionTitleStyle}" />
                             <TextBlock Text="Only certificates from cards currently inserted in connected readers are shown. Parsed name and rank values remain editable."
                                        Style="{StaticResource PageSubtitleStyle}" />
+                            <Border Style="{StaticResource SectionLockHintPanelStyle}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="&#xE72E;"
+                                               Style="{StaticResource ButtonIconStyle}"
+                                               VerticalAlignment="Top"
+                                               Margin="0,3,8,0"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBlock Grid.Column="1" Style="{StaticResource SectionLockHintTextStyle}" />
+                                </Grid>
+                            </Border>
                         </StackPanel>
                         <Button Grid.Column="1"
                                 Style="{StaticResource SecondaryButtonStyle}"

@@ -409,9 +409,9 @@
                                                 </Style>
                                             </DataGridTextColumn.ElementStyle>
                                         </DataGridTextColumn>
-                                        <DataGridTextColumn Header="Ticket" Binding="{Binding TicketNumber}" Width="110" />
-                                        <DataGridTextColumn Header="Customer" Binding="{Binding CustomerName}" Width="*" MinWidth="120" />
-                                        <DataGridTextColumn Header="Org" Binding="{Binding Organization}" Width="80" />
+                                        <DataGridTextColumn Header="Ticket" Binding="{Binding TicketNumber}" Width="110" ElementStyle="{StaticResource TrimmedCellTextStyle}" />
+                                        <DataGridTextColumn Header="Customer" Binding="{Binding CustomerName}" Width="*" MinWidth="120" ElementStyle="{StaticResource TrimmedCellTextStyle}" />
+                                        <DataGridTextColumn Header="Org" Binding="{Binding Organization}" Width="80" ElementStyle="{StaticResource TrimmedCellTextStyle}" />
                                         <DataGridTextColumn Header="Qty" Binding="{Binding DeviceCount}" Width="52" />
                                         <!-- Status chip: text is the device status, colour is time in the shop (ShopAge bands). -->
                                         <DataGridTemplateColumn Header="Status" SortMemberPath="StatusSummary" Width="140">
@@ -452,7 +452,7 @@
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
                                         </DataGridTemplateColumn>
-                                        <DataGridTextColumn Header="Issued" Binding="{Binding IssuedAt, StringFormat={}{0:MMM d, yyyy}}" Width="96" />
+                                        <DataGridTextColumn Header="Issued" Binding="{Binding IssuedAt, StringFormat={}{0:MMM d, yyyy}}" Width="104" />
                                         <DataGridTextColumn x:Name="DaysOpenColumn" Header="Days" Binding="{Binding DaysOpen}" Width="60">
                                             <DataGridTextColumn.HeaderStyle>
                                                 <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
@@ -461,7 +461,7 @@
                                             </DataGridTextColumn.HeaderStyle>
                                         </DataGridTextColumn>
                                         <!-- Closed is always blank for active records and Days open for archived ones; DashboardView shows the one that applies to the current view. -->
-                                        <DataGridTextColumn x:Name="ClosedColumn" Header="Closed" Binding="{Binding ClosedAt, StringFormat={}{0:MMM d, yyyy}}" Width="96" Visibility="Collapsed" />
+                                        <DataGridTextColumn x:Name="ClosedColumn" Header="Closed" Binding="{Binding ClosedAt, StringFormat={}{0:MMM d, yyyy}}" Width="104" Visibility="Collapsed" />
                                     </DataGrid.Columns>
                                 </DataGrid>
 
@@ -493,12 +493,15 @@
                                 <WrapPanel HorizontalAlignment="Right">
                                     <Button Content="Documents" Style="{StaticResource SecondaryButtonStyle}"
                                             Command="{Binding DocumentsCommand}" Margin="0,0,10,8"
-                                            ToolTip="Original intake and all pickup copies under this record"
-                                            automation:AutomationProperties.Name="View documents under selected 1297" />
+                                            ToolTip="Original intake and all pickup copies under this record (Alt+D)"
+                                            automation:AutomationProperties.Name="View documents under selected 1297"
+                                            automation:AutomationProperties.AcceleratorKey="Alt+D" />
                                     <Button Style="{StaticResource SecondaryButtonStyle}"
                                             Command="{Binding OpenSelectedPdfCommand}"
                                             Margin="0,0,10,8"
-                                            automation:AutomationProperties.Name="Open selected PDF">
+                                            ToolTip="Open the selected 1297 PDF (Enter or Ctrl+O)"
+                                            automation:AutomationProperties.Name="Open selected PDF"
+                                            automation:AutomationProperties.AcceleratorKey="Ctrl+O">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="&#xE8A5;" Style="{StaticResource ButtonIconStyle}" />
                                             <TextBlock Text="Open PDF" />
@@ -508,7 +511,8 @@
                                             Command="{Binding PrintTwoCopiesCommand}"
                                             ToolTip="{Binding PrintAvailabilityMessage}"
                                             Margin="0,0,10,8"
-                                            automation:AutomationProperties.Name="Print selected 1297 as two copies on one US Letter sheet">
+                                            automation:AutomationProperties.Name="Print selected 1297 as two copies on one US Letter sheet"
+                                            automation:AutomationProperties.AcceleratorKey="Ctrl+P">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="&#xE749;" Style="{StaticResource ButtonIconStyle}" />
                                             <TextBlock Text="Print 1297's" />
@@ -518,7 +522,8 @@
                                             Command="{Binding CloseoutSelectedCommand}"
                                             Margin="0,0,10,8"
                                             ToolTip="{Binding CloseoutAvailabilityMessage}"
-                                            automation:AutomationProperties.Name="Close out selected 1297">
+                                            automation:AutomationProperties.Name="Close out selected 1297"
+                                            automation:AutomationProperties.AcceleratorKey="Alt+C">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="&#xE8FB;" Style="{StaticResource ButtonIconStyle}" />
                                             <TextBlock Text="Close out 1297" />
@@ -526,8 +531,9 @@
                                     </Button>
                                     <Button Content="Partial pickup" Style="{StaticResource PrimaryButtonStyle}"
                                             Command="{Binding PartialPickupCommand}" Margin="0,0,0,8"
-                                            ToolTip="Scan or check the devices being collected, then sign a separate pickup copy"
-                                            automation:AutomationProperties.Name="Partial pickup for selected 1297" />
+                                            ToolTip="Scan or check the devices being collected, then sign a separate pickup copy (Alt+P)"
+                                            automation:AutomationProperties.Name="Partial pickup for selected 1297"
+                                            automation:AutomationProperties.AcceleratorKey="Alt+P" />
                                 </WrapPanel>
                             </StackPanel>
                         </Grid>

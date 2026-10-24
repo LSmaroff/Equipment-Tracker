@@ -712,6 +712,21 @@
         <Setter Property="Padding" Value="10,5" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource DefaultFocusVisualStyle}" />
+        <!-- The default cell template ignores Padding and VerticalContentAlignment; this one honours both. -->
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DataGridCell">
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            Padding="{TemplateBinding Padding}"
+                            SnapsToDevicePixels="True">
+                        <ContentPresenter VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                          SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
         <Style.Triggers>
             <Trigger Property="IsSelected" Value="True">
                 <Setter Property="Background" Value="Transparent" />
@@ -721,6 +736,14 @@
                 <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
             </Trigger>
         </Style.Triggers>
+    </Style>
+
+    <!-- Text columns whose values can exceed the column: ellipsis plus the full value on hover. -->
+    <Style x:Key="TrimmedCellTextStyle" TargetType="TextBlock">
+        <!-- Same 2,0 margin as the default DataGridTextColumn element style, so text stays aligned with headers. -->
+        <Setter Property="Margin" Value="2,0" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
     </Style>
 
     <!-- Other controls -->

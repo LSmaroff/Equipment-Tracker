@@ -46,10 +46,6 @@
                     </Grid.RowDefinitions>
 
                     <TextBlock Text="Search equipment records" Style="{StaticResource FieldLabelStyle}" />
-                    <TextBlock Grid.Column="2"
-                               Text="Scan a 1297 code, or search ID, ticket, customer, model, part, serial, asset tag, or status"
-                               Style="{StaticResource CaptionTextStyle}"
-                               VerticalAlignment="Center" />
 
                     <Grid Grid.Row="1">
                         <TextBox x:Name="EquipmentSearchBox"
@@ -59,7 +55,8 @@
                                  PreviewKeyDown="EquipmentSearchBox_OnPreviewKeyDown"
                                  MaxLength="256"
                                  ToolTip="Leave blank to show recent records"
-                                 automation:AutomationProperties.Name="Search equipment records" />
+                                 automation:AutomationProperties.Name="Search equipment records"
+                                 automation:AutomationProperties.HelpText="Scan a 1297 code, or search ID, ticket, customer, model, part, serial, asset tag, or status" />
                         <TextBlock Text="&#xE721;"
                                    FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
                                    FontSize="14"
@@ -68,6 +65,23 @@
                                    HorizontalAlignment="Left"
                                    VerticalAlignment="Center"
                                    IsHitTestVisible="False" />
+                        <TextBlock Text="Scan a 1297 code, or search ID, ticket, customer, model, part, serial, asset tag, or status"
+                                   Margin="34,0,10,0"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"
+                                   IsHitTestVisible="False">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionTextStyle}">
+                                    <Setter Property="TextWrapping" Value="NoWrap" />
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SearchQuery}" Value="">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </Grid>
                     <Button Grid.Row="1"
                             Grid.Column="2"
@@ -100,14 +114,27 @@
                             <TextBlock Text="An accent marker groups devices from the same 1297 as the selection. Double-click a row to open its PDF."
                                        Style="{StaticResource PageSubtitleStyle}" />
                         </StackPanel>
+                        <!-- Visible legend for the row marker; same colours as the same-1297 row trigger below. -->
                         <Border Grid.Column="1"
-                                Width="4"
-                                Height="36"
-                                Background="{DynamicResource AccentBrush}"
-                                CornerRadius="2"
-                                ToolTip="Example of the same-transaction marker"
+                                Margin="16,2,0,0"
+                                Padding="0,0,10,0"
                                 VerticalAlignment="Top"
-                                Margin="16,2,2,0" />
+                                Background="{DynamicResource SameTransactionBrush}"
+                                CornerRadius="{StaticResource RadiusSmall}"
+                                automation:AutomationProperties.Name="Legend: accent marker means same 1297 as the selected row">
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="4"
+                                        Height="26"
+                                        Background="{DynamicResource AccentBrush}"
+                                        CornerRadius="2,0,0,2" />
+                                <TextBlock Text="Same 1297 as selection"
+                                           Margin="8,0,0,0"
+                                           FontSize="12"
+                                           FontWeight="SemiBold"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                            </StackPanel>
+                        </Border>
                     </Grid>
 
                     <Grid Grid.Row="1" Margin="0,16,0,0" MinHeight="340">
@@ -136,14 +163,14 @@
                                 </Style>
                             </DataGrid.RowStyle>
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="1297 ID" Binding="{Binding TransactionId}" Width="225" />
-                                <DataGridTextColumn Header="Ticket" Binding="{Binding TicketNumber}" Width="135" />
-                                <DataGridTextColumn Header="Customer" Binding="{Binding CustomerName}" Width="*" MinWidth="150" />
-                                <DataGridTextColumn Header="Model name" Binding="{Binding Model}" Width="*" MinWidth="130" />
-                                <DataGridTextColumn Header="Part number" Binding="{Binding PartNumber}" Width="*" MinWidth="130" />
-                                <DataGridTextColumn Header="Serial number" Binding="{Binding SerialNumber}" Width="*" MinWidth="130" />
-                                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="145" />
-                                <DataGridTextColumn Header="Issued" Binding="{Binding IssuedAt, StringFormat={}{0:MMM d, yyyy}}" Width="112" />
+                                <DataGridTextColumn Header="1297 ID" Binding="{Binding TransactionId}" Width="225" ElementStyle="{StaticResource TrimmedCellTextStyle}" />
+                                <DataGridTextColumn Header="Ticket" Binding="{Binding TicketNumber}" Width="135" ElementStyle="{StaticResource TrimmedCellTextStyle}" />
+                                <DataGridTextColumn Header="Customer" Binding="{Binding CustomerName}" Width="*" MinWidth="150" ElementStyle="{StaticResource TrimmedCellTextStyle}" />
+                                <DataGridTextColumn Header="Model name" Binding="{Binding Model}" Width="*" MinWidth="130" ElementStyle="{StaticResource TrimmedCellTextStyle}" />
+                                <DataGridTextColumn Header="Part number" Binding="{Binding PartNumber}" Width="*" MinWidth="130" ElementStyle="{StaticResource TrimmedCellTextStyle}" />
+                                <DataGridTextColumn Header="Serial number" Binding="{Binding SerialNumber}" Width="*" MinWidth="130" ElementStyle="{StaticResource TrimmedCellTextStyle}" />
+                                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="145" ElementStyle="{StaticResource TrimmedCellTextStyle}" />
+                                <DataGridTextColumn Header="Issued" Binding="{Binding IssuedAt, StringFormat={}{0:MMM d, yyyy}}" Width="118" />
                             </DataGrid.Columns>
                         </DataGrid>
 
