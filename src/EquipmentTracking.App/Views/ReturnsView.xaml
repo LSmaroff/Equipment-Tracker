@@ -2,290 +2,331 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore">
-    <ScrollViewer VerticalScrollBarVisibility="Auto"
-                  HorizontalScrollBarVisibility="Disabled">
-        <StackPanel>
-            <Grid Margin="0,0,0,20">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel>
-                    <TextBlock Text="Equipment status" Style="{StaticResource PageTitleStyle}" />
-                    <TextBlock Text="Find a device or ticket, open its 1297, and record current shop status or pickup. Press Enter from search to run it."
-                               Style="{StaticResource PageSubtitleStyle}" />
-                </StackPanel>
-                <Border Grid.Column="1"
-                        Style="{StaticResource NeutralPillStyle}"
-                        VerticalAlignment="Top"
-                        Margin="20,2,0,0">
-                    <TextBlock Text="{Binding Results.Count, StringFormat={}{0} device records}"
-                               FontSize="12"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextSecondaryBrush}" />
-                </Border>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Grid Margin="0,0,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="Equipment status" Style="{StaticResource PageTitleStyle}" />
+                <TextBlock Text="Find a device or ticket, then record its shop status. Pickups use Update devices in 1297."
+                           Style="{StaticResource PageSubtitleStyle}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Search toolbar -->
+        <Grid Grid.Row="1" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="8" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid>
+                <TextBox x:Name="EquipmentSearchBox"
+                         Padding="34,6,10,6"
+                         Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
+                         TextChanged="EquipmentSearchBox_OnTextChanged"
+                         PreviewKeyDown="EquipmentSearchBox_OnPreviewKeyDown"
+                         MaxLength="256"
+                         ToolTip="Leave blank to show recent records"
+                         automation:AutomationProperties.Name="Search equipment records"
+                         automation:AutomationProperties.HelpText="Scan a 1297 code, or search ID, ticket, customer, model, part, serial, asset tag, or status" />
+                <TextBlock Text="&#xE721;"
+                           FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                           FontSize="14"
+                           Foreground="{DynamicResource TextMutedBrush}"
+                           Margin="12,0,0,0"
+                           HorizontalAlignment="Left"
+                           VerticalAlignment="Center"
+                           IsHitTestVisible="False" />
+                <TextBlock Text="Scan a 1297 code, or search ID, ticket, customer, model, part, serial, asset tag, or status"
+                           Margin="34,0,10,0"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           IsHitTestVisible="False">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionTextStyle}">
+                            <Setter Property="FontSize" Value="13" />
+                            <Setter Property="TextWrapping" Value="NoWrap" />
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SearchQuery}" Value="">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
             </Grid>
+            <Button Grid.Column="2"
+                    Style="{StaticResource PrimaryButtonStyle}"
+                    Command="{Binding SearchCommand}"
+                    automation:AutomationProperties.Name="Search equipment records">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE721;" Style="{StaticResource ButtonIconStyle}" />
+                    <TextBlock Text="Search" />
+                </StackPanel>
+            </Button>
+        </Grid>
 
-            <ProgressBar Height="3"
-                         Margin="0,0,0,13"
-                         IsIndeterminate="True"
-                         Foreground="{DynamicResource AccentFillBrush}"
-                         Background="{DynamicResource SurfaceTertiaryBrush}"
-                         Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}" />
+        <!-- Work area -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="5*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="2*" MinWidth="280" MaxWidth="336" />
+            </Grid.ColumnDefinitions>
 
-            <Border Style="{StaticResource CardStyle}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="12" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-
-                    <TextBlock Text="Search equipment records" Style="{StaticResource FieldLabelStyle}" />
-
-                    <Grid Grid.Row="1">
-                        <TextBox x:Name="EquipmentSearchBox"
-                                 Padding="34,7,10,7"
-                                 Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
-                                 TextChanged="EquipmentSearchBox_OnTextChanged"
-                                 PreviewKeyDown="EquipmentSearchBox_OnPreviewKeyDown"
-                                 MaxLength="256"
-                                 ToolTip="Leave blank to show recent records"
-                                 automation:AutomationProperties.Name="Search equipment records"
-                                 automation:AutomationProperties.HelpText="Scan a 1297 code, or search ID, ticket, customer, model, part, serial, asset tag, or status" />
-                        <TextBlock Text="&#xE721;"
-                                   FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                   FontSize="14"
-                                   Foreground="{DynamicResource TextMutedBrush}"
-                                   Margin="12,0,0,0"
-                                   HorizontalAlignment="Left"
-                                   VerticalAlignment="Center"
-                                   IsHitTestVisible="False" />
-                        <TextBlock Text="Scan a 1297 code, or search ID, ticket, customer, model, part, serial, asset tag, or status"
-                                   Margin="34,0,10,0"
-                                   VerticalAlignment="Center"
-                                   TextTrimming="CharacterEllipsis"
-                                   IsHitTestVisible="False">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionTextStyle}">
-                                    <Setter Property="TextWrapping" Value="NoWrap" />
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding SearchQuery}" Value="">
-                                            <Setter Property="Visibility" Value="Visible" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </Grid>
-                    <Button Grid.Row="1"
-                            Grid.Column="2"
-                            Style="{StaticResource PrimaryButtonStyle}"
-                            Command="{Binding SearchCommand}"
-                            MinWidth="102"
-                            automation:AutomationProperties.Name="Search equipment records">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE721;" Style="{StaticResource ButtonIconStyle}" />
-                            <TextBlock Text="Search" />
-                        </StackPanel>
-                    </Button>
-                </Grid>
-            </Border>
-
-            <Border Style="{StaticResource CardStyle}">
+            <Border Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderNeutralBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource RadiusLarge}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
-
-                    <Grid>
+                    <Grid Margin="16,12,16,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <TextBlock Text="Equipment records" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock Text="An accent marker groups devices from the same 1297 as the selection. Double-click a row to open its PDF."
-                                       Style="{StaticResource PageSubtitleStyle}" />
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Equipment records" Style="{StaticResource SectionTitleStyle}" Margin="0" />
+                            <TextBlock Text="{Binding Results.Count, StringFormat={}{0} device records}"
+                                       Margin="10,0,0,0"
+                                       VerticalAlignment="Center"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}" />
                         </StackPanel>
-                        <!-- Visible legend for the row marker; same colours as the same-1297 row trigger below. -->
-                        <Border Grid.Column="1"
-                                Margin="16,2,0,0"
-                                Padding="0,0,10,0"
-                                VerticalAlignment="Top"
-                                Background="{DynamicResource SameTransactionBrush}"
-                                CornerRadius="{StaticResource RadiusSmall}"
-                                automation:AutomationProperties.Name="Legend: accent marker means same 1297 as the selected row">
-                            <StackPanel Orientation="Horizontal">
-                                <Border Width="4"
-                                        Height="26"
-                                        Background="{DynamicResource AccentBrush}"
-                                        CornerRadius="2,0,0,2" />
-                                <TextBlock Text="Same 1297 as selection"
-                                           Margin="8,0,0,0"
-                                           FontSize="12"
-                                           FontWeight="SemiBold"
-                                           VerticalAlignment="Center"
-                                           Foreground="{DynamicResource TextSecondaryBrush}" />
-                            </StackPanel>
-                        </Border>
+                        <!-- Legend for the row marker; same colours as the same-1297 row trigger below. -->
+                        <StackPanel Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    VerticalAlignment="Center"
+                                    automation:AutomationProperties.Name="Legend: accent marker means same 1297 as the selected row">
+                            <Border Width="3" Height="14" Background="{DynamicResource AccentBrush}" CornerRadius="1.5" />
+                            <TextBlock Text="Same 1297 as selection" Margin="6,0,0,0" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" />
+                        </StackPanel>
                     </Grid>
 
-                    <Grid Grid.Row="1" Margin="0,16,0,0" MinHeight="340">
-                        <DataGrid x:Name="EquipmentResultsGrid"
-                                  ItemsSource="{Binding Results}"
-                                  SelectedItem="{Binding SelectedResult}"
-                                  IsReadOnly="True"
-                                  MouseDoubleClick="EquipmentResultsGrid_OnMouseDoubleClick"
-                                  Visibility="{Binding HasResults, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                  automation:AutomationProperties.Name="Equipment search results">
-                            <DataGrid.RowStyle>
-                                <Style TargetType="DataGridRow" BasedOn="{StaticResource BaseDataGridRowStyle}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsSameTransactionAsSelection}" Value="True">
-                                            <Setter Property="Background" Value="{DynamicResource SameTransactionBrush}" />
-                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                                            <Setter Property="BorderThickness" Value="4,0,0,0" />
-                                            <Setter Property="FontWeight" Value="SemiBold" />
-                                        </DataTrigger>
-                                        <Trigger Property="IsSelected" Value="True">
-                                            <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
-                                            <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
-                                            <Setter Property="BorderThickness" Value="5,0,0,0" />
-                                        </Trigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </DataGrid.RowStyle>
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="1297 ID" Binding="{Binding TransactionId}" Width="225" ElementStyle="{StaticResource TrimmedCellTextStyle}" />
-                                <DataGridTextColumn Header="Ticket" Binding="{Binding TicketNumber}" Width="135" ElementStyle="{StaticResource TrimmedCellTextStyle}" />
-                                <DataGridTextColumn Header="Customer" Binding="{Binding CustomerName}" Width="*" MinWidth="150" ElementStyle="{StaticResource TrimmedCellTextStyle}" />
-                                <DataGridTextColumn Header="Model name" Binding="{Binding Model}" Width="*" MinWidth="130" ElementStyle="{StaticResource TrimmedCellTextStyle}" />
-                                <DataGridTextColumn Header="Part number" Binding="{Binding PartNumber}" Width="*" MinWidth="130" ElementStyle="{StaticResource TrimmedCellTextStyle}" />
-                                <DataGridTextColumn Header="Serial number" Binding="{Binding SerialNumber}" Width="*" MinWidth="130" ElementStyle="{StaticResource TrimmedCellTextStyle}" />
-                                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="145" ElementStyle="{StaticResource TrimmedCellTextStyle}" />
-                                <DataGridTextColumn Header="Issued" Binding="{Binding IssuedAt, StringFormat={}{0:MMM d, yyyy}}" Width="118" />
-                            </DataGrid.Columns>
-                        </DataGrid>
+                    <ProgressBar Grid.Row="1"
+                                 Height="2"
+                                 VerticalAlignment="Top"
+                                 Panel.ZIndex="1"
+                                 IsIndeterminate="True"
+                                 BorderThickness="0"
+                                 Foreground="{DynamicResource AccentFillBrush}"
+                                 Background="Transparent"
+                                 Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
-                        <Border Style="{StaticResource EmptyStatePanelStyle}"
+                    <DataGrid x:Name="EquipmentResultsGrid"
+                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                              Grid.Row="1"
+                              Margin="0,0,0,6"
+                              BorderThickness="0"
+                              ItemsSource="{Binding Results}"
+                              SelectedItem="{Binding SelectedResult}"
+                              IsReadOnly="True"
+                              MouseDoubleClick="EquipmentResultsGrid_OnMouseDoubleClick"
+                              Visibility="{Binding HasResults, Converter={StaticResource BooleanToVisibilityConverter}}"
+                              automation:AutomationProperties.Name="Equipment search results"
+                              automation:AutomationProperties.HelpText="Double-click a row to open its PDF.">
+                        <DataGrid.RowStyle>
+                            <Style TargetType="DataGridRow" BasedOn="{StaticResource BaseDataGridRowStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSameTransactionAsSelection}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource SameTransactionBrush}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                        <Setter Property="BorderThickness" Value="3,0,0,0" />
+                                    </DataTrigger>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                        <Setter Property="BorderThickness" Value="3,0,0,0" />
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGrid.RowStyle>
+                        <DataGrid.Columns>
+                            <!-- Part number, issue date, and the full 1297 ID move to the inspector; search still covers them. -->
+                            <DataGridTextColumn Header="Ticket" Binding="{Binding TicketNumber}" Width="100" ElementStyle="{StaticResource TrimmedCellTextStyle}" />
+                            <DataGridTextColumn Header="Customer" Binding="{Binding CustomerName}" Width="1.2*" MinWidth="140" ElementStyle="{StaticResource TrimmedCellTextStyle}" />
+                            <DataGridTextColumn Header="Model name" Binding="{Binding Model}" Width="*" MinWidth="120" ElementStyle="{StaticResource TrimmedCellTextStyle}" />
+                            <DataGridTextColumn Header="Serial number" Binding="{Binding SerialNumber}" Width="116" ElementStyle="{StaticResource TrimmedCellTextStyle}" />
+                            <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="128" ElementStyle="{StaticResource TrimmedCellTextStyle}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <StackPanel Grid.Row="1"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                MaxWidth="420"
                                 Visibility="{Binding HasNoResults, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <StackPanel HorizontalAlignment="Center" MaxWidth="500">
-                                <TextBlock Text="&#xE721;"
-                                           FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                           FontSize="24"
-                                           Foreground="{DynamicResource TextMutedBrush}"
-                                           HorizontalAlignment="Center" />
-                                <TextBlock Text="No equipment records found"
-                                           Style="{StaticResource CardTitleStyle}"
-                                           HorizontalAlignment="Center"
-                                           Margin="0,10,0,5" />
-                                <TextBlock Text="{Binding EmptyResultsMessage}"
-                                           Style="{StaticResource SupportingTextStyle}"
-                                           TextAlignment="Center" />
-                            </StackPanel>
-                        </Border>
-                    </Grid>
+                        <TextBlock Text="&#xE721;"
+                                   FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                   FontSize="22"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   HorizontalAlignment="Center" />
+                        <TextBlock Text="No equipment records found"
+                                   Style="{StaticResource CardTitleStyle}"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,10,0,4" />
+                        <TextBlock Text="{Binding EmptyResultsMessage}"
+                                   Style="{StaticResource SupportingTextStyle}"
+                                   TextAlignment="Center" />
+                    </StackPanel>
                 </Grid>
             </Border>
 
-            <Border Style="{StaticResource CardStyle}">
-                <StackPanel>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <TextBlock Text="Update selected device" Style="{StaticResource SectionTitleStyle}" />
+            <!-- Inspector: update the selected device -->
+            <Border Grid.Column="2" Style="{StaticResource InspectorPanelStyle}" Padding="0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                        <StackPanel Margin="16">
+                            <TextBlock Text="SELECTED DEVICE" Style="{StaticResource EyebrowStyle}" />
+                            <TextBlock Text="{Binding SelectedResult.Model}"
+                                       Margin="0,6,0,2"
+                                       FontFamily="Segoe UI Variable Display, Segoe UI"
+                                       FontSize="18"
+                                       FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis"
+                                       Visibility="{Binding HasSelection, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                            <TextBlock Text="{Binding SelectedResult.CustomerName}"
+                                       Style="{StaticResource SupportingTextStyle}"
+                                       FontSize="13"
+                                       TextWrapping="NoWrap"
+                                       TextTrimming="CharacterEllipsis"
+                                       Visibility="{Binding HasSelection, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                            <!-- With no selection the summary explains what to do. -->
                             <TextBlock Text="{Binding SelectedResultSummary}"
-                                       Style="{StaticResource PageSubtitleStyle}" />
-                        </StackPanel>
-                        <Border Grid.Column="1"
-                                Style="{StaticResource StatusPillStyle}"
-                                VerticalAlignment="Top"
-                                Visibility="{Binding HasSelection, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <TextBlock Text="Selected"
-                                       Foreground="{DynamicResource InfoBrush}"
-                                       FontSize="12"
-                                       FontWeight="SemiBold" />
-                        </Border>
-                    </Grid>
+                                       FontSize="13"
+                                       Margin="0,6,0,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource SupportingTextStyle}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasSelection}" Value="False">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <Grid Margin="0,14,0,10"
+                                  Visibility="{Binding HasSelection, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="Current status" Style="{StaticResource InspectorKeyStyle}" />
+                                <TextBlock Grid.Column="1" Text="{Binding SelectedResult.Status}" Style="{StaticResource InspectorValueStyle}" FontWeight="SemiBold" />
+                                <TextBlock Grid.Row="1" Text="Serial number" Style="{StaticResource InspectorKeyStyle}" />
+                                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SelectedResult.SerialNumber}" Style="{StaticResource InspectorValueStyle}" />
+                                <TextBlock Grid.Row="2" Text="Part number" Style="{StaticResource InspectorKeyStyle}" />
+                                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding SelectedResult.PartNumber}" Style="{StaticResource InspectorValueStyle}" />
+                                <TextBlock Grid.Row="3" Text="Ticket" Style="{StaticResource InspectorKeyStyle}" />
+                                <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding SelectedResult.TicketNumber}" Style="{StaticResource InspectorValueStyle}" />
+                                <TextBlock Grid.Row="4" Text="1297 ID" Style="{StaticResource InspectorKeyStyle}" />
+                                <TextBlock Grid.Row="5" Text="Issued" Style="{StaticResource InspectorKeyStyle}" />
+                                <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding SelectedResult.IssuedAt, StringFormat={}{0:ddd, MMM d, yyyy}}" Style="{StaticResource InspectorValueStyle}" />
+                                <TextBlock Grid.Row="4" Grid.Column="1"
+                                           Text="{Binding SelectedResult.TransactionId}"
+                                           ToolTip="{Binding SelectedResult.TransactionId}"
+                                           Style="{StaticResource InspectorValueStyle}"
+                                           FontFamily="Cascadia Mono, Consolas"
+                                           FontSize="12" />
+                            </Grid>
+                            <Border Height="1" Margin="0,4,0,14" Background="{DynamicResource BorderNeutralBrush}" />
 
-                    <Grid Margin="0,16,0,0" IsEnabled="{Binding HasSelection}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="1.2*" />
-                            <ColumnDefinition Width="14" />
-                            <ColumnDefinition Width="1.05*" />
-                            <ColumnDefinition Width="14" />
-                            <ColumnDefinition Width="2*" />
-                        </Grid.ColumnDefinitions>
+                            <StackPanel IsEnabled="{Binding HasSelection}">
+                                <TextBlock Text="New status" Style="{StaticResource FieldLabelStyle}" />
+                                <ComboBox ItemsSource="{Binding StatusOptions}"
+                                          SelectedItem="{Binding SelectedStatus, UpdateSourceTrigger=PropertyChanged}"
+                                          Margin="0,0,0,12"
+                                          automation:AutomationProperties.Name="New equipment status" />
+                                <TextBlock Text="Technician name and grade" Style="{StaticResource FieldLabelStyle}" />
+                                <ComboBox ItemsSource="{Binding TechnicianSuggestions}"
+                                          Text="{Binding Technician, UpdateSourceTrigger=PropertyChanged}"
+                                          IsEditable="True"
+                                          IsTextSearchEnabled="True"
+                                          StaysOpenOnEdit="True"
+                                          Margin="0,0,0,12"
+                                          automation:AutomationProperties.Name="Technician name and grade" />
+                                <TextBlock Text="Notes (optional)" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}"
+                                         MaxLength="1000"
+                                         MinHeight="64"
+                                         AcceptsReturn="True"
+                                         TextWrapping="Wrap"
+                                         VerticalContentAlignment="Top"
+                                         automation:AutomationProperties.Name="Optional status notes" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- Actions stay pinned to the bottom of the inspector. -->
+                    <Border Grid.Row="1"
+                            Padding="16,12"
+                            BorderBrush="{DynamicResource BorderNeutralBrush}"
+                            BorderThickness="0,1,0,0">
                         <StackPanel>
-                            <TextBlock Text="Technician name and grade" Style="{StaticResource FieldLabelStyle}" />
-                            <ComboBox ItemsSource="{Binding TechnicianSuggestions}"
-                                      Text="{Binding Technician, UpdateSourceTrigger=PropertyChanged}"
-                                      IsEditable="True"
-                                      IsTextSearchEnabled="True"
-                                      StaysOpenOnEdit="True"
-                                      automation:AutomationProperties.Name="Technician name and grade" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="2">
-                            <TextBlock Text="New status" Style="{StaticResource FieldLabelStyle}" />
-                            <ComboBox ItemsSource="{Binding StatusOptions}"
-                                      SelectedItem="{Binding SelectedStatus, UpdateSourceTrigger=PropertyChanged}"
-                                      automation:AutomationProperties.Name="New equipment status" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="4">
-                            <TextBlock Text="Notes (optional)" Style="{StaticResource FieldLabelStyle}" />
-                            <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}"
-                                     MaxLength="1000"
-                                     automation:AutomationProperties.Name="Optional status notes" />
-                        </StackPanel>
-                    </Grid>
-
-                    <Grid Margin="0,16,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="Use Update devices in 1297 when several devices changed or when marking equipment picked up."
-                                   Style="{StaticResource CaptionTextStyle}"
-                                   VerticalAlignment="Center"
-                                   Margin="0,0,16,0" />
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                            <Button Style="{StaticResource TertiaryButtonStyle}"
-                                    Command="{Binding OpenPdfCommand}"
-                                    Margin="0,0,8,0"
-                                    automation:AutomationProperties.Name="Open selected PDF">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE8A5;" Style="{StaticResource ButtonIconStyle}" />
-                                    <TextBlock Text="Open PDF" />
-                                </StackPanel>
-                            </Button>
-                            <Button Style="{StaticResource SecondaryButtonStyle}"
-                                    Command="{Binding UpdateTransactionDevicesCommand}"
-                                    Margin="0,0,10,0"
-                                    automation:AutomationProperties.Name="Update devices in this 1297">
-                                <TextBlock Text="Update devices in 1297" />
-                            </Button>
                             <Button Style="{StaticResource PrimaryButtonStyle}"
                                     Command="{Binding UpdateStatusCommand}"
+                                    HorizontalAlignment="Stretch"
                                     automation:AutomationProperties.Name="Save selected device status">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE74E;" Style="{StaticResource ButtonIconStyle}" />
                                     <TextBlock Text="Save status" />
                                 </StackPanel>
                             </Button>
+                            <Grid Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Button Style="{StaticResource SecondaryButtonStyle}"
+                                        Command="{Binding UpdateTransactionDevicesCommand}"
+                                        ToolTip="Use when several devices changed or when marking equipment picked up"
+                                        automation:AutomationProperties.Name="Update devices in this 1297">
+                                    <TextBlock Text="Update devices in 1297" />
+                                </Button>
+                                <Button Grid.Column="2"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Command="{Binding OpenPdfCommand}"
+                                        ToolTip="Open the selected device's 1297 PDF"
+                                        automation:AutomationProperties.Name="Open selected PDF">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE8A5;" Style="{StaticResource ButtonIconStyle}" />
+                                        <TextBlock Text="PDF" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
                         </StackPanel>
-                    </Grid>
-                </StackPanel>
+                    </Border>
+                </Grid>
             </Border>
-        </StackPanel>
-    </ScrollViewer>
+        </Grid>
+    </Grid>
 </UserControl>

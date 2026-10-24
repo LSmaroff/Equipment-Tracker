@@ -1,8 +1,7 @@
 <UserControl x:Class="EquipmentTracking.App.Views.DashboardView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
-             xmlns:controls="clr-namespace:EquipmentTracking.App.Controls">
+             xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore">
     <!-- Alt/Ctrl shortcuts: plain letters stay reserved for type-anywhere search. -->
     <UserControl.InputBindings>
         <KeyBinding Modifiers="Alt" Key="P" Command="{Binding PartialPickupCommand}" />
@@ -11,612 +10,666 @@
         <KeyBinding Modifiers="Control" Key="O" Command="{Binding OpenSelectedPdfCommand}" />
         <KeyBinding Modifiers="Control" Key="P" Command="{Binding PrintTwoCopiesCommand}" />
     </UserControl.InputBindings>
+
+    <UserControl.Resources>
+        <!-- Status chip: text is the device status, colour is time in the shop (ShopAge bands). -->
+        <DataTemplate x:Key="StatusChipTemplate">
+            <Border x:Name="Chip"
+                    CornerRadius="9"
+                    Padding="8,1"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Center"
+                    Background="{DynamicResource SurfaceTertiaryBrush}"
+                    ToolTip="{Binding StatusToolTip}">
+                <TextBlock x:Name="ChipText"
+                           Text="{Binding StatusSummary}"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           TextTrimming="CharacterEllipsis"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding AgeBand}" Value="New">
+                    <Setter TargetName="Chip" Property="Background" Value="{DynamicResource SuccessSurfaceBrush}" />
+                    <Setter TargetName="ChipText" Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding AgeBand}" Value="Average">
+                    <Setter TargetName="Chip" Property="Background" Value="{DynamicResource InfoSurfaceBrush}" />
+                    <Setter TargetName="ChipText" Property="Foreground" Value="{DynamicResource InfoBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding AgeBand}" Value="Old">
+                    <Setter TargetName="Chip" Property="Background" Value="{DynamicResource WarningSurfaceBrush}" />
+                    <Setter TargetName="ChipText" Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding AgeBand}" Value="TooOld">
+                    <Setter TargetName="Chip" Property="Background" Value="{DynamicResource DangerSurfaceBrush}" />
+                    <Setter TargetName="ChipText" Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <Style x:Key="StatValueStyle" TargetType="TextBlock" BasedOn="{StaticResource NumericKpiStyle}">
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+        </Style>
+        <Style x:Key="StatLabelStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="StatDividerStyle" TargetType="Border">
+            <Setter Property="Width" Value="1" />
+            <Setter Property="Margin" Value="14,4" />
+            <Setter Property="Background" Value="{DynamicResource BorderNeutralBrush}" />
+        </Style>
+        <Style x:Key="LegendChipStyle" TargetType="Border">
+            <Setter Property="CornerRadius" Value="9" />
+            <Setter Property="Padding" Value="8,1" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </UserControl.Resources>
+
     <Grid>
-        <ScrollViewer VerticalScrollBarVisibility="Auto"
-                      HorizontalScrollBarVisibility="Disabled">
-            <StackPanel>
-                <Grid Margin="0,0,0,20">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock Text="Operations overview" Style="{StaticResource PageTitleStyle}" />
-                        <TextBlock Text="Find active or archived 1297s, review ticket status, and see where equipment is currently distributed."
-                                   Style="{StaticResource PageSubtitleStyle}" />
-                    </StackPanel>
-                    <Button Grid.Column="1"
-                            Style="{StaticResource SecondaryButtonStyle}"
-                            Command="{Binding RefreshCommand}"
-                            VerticalAlignment="Top"
-                            Margin="20,0,0,0"
-                            automation:AutomationProperties.Name="Refresh dashboard">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE72C;" Style="{StaticResource ButtonIconStyle}" />
-                            <TextBlock Text="Refresh" />
-                        </StackPanel>
-                    </Button>
-                </Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-                <ProgressBar Height="3"
-                             Margin="0,0,0,13"
-                             IsIndeterminate="True"
-                             Foreground="{DynamicResource AccentFillBrush}"
-                             Background="{DynamicResource SurfaceTertiaryBrush}"
-                             Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}" />
+        <!-- Header: one line, the work starts immediately below. -->
+        <Grid Margin="0,0,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="Operations overview" Style="{StaticResource PageTitleStyle}" VerticalAlignment="Center" Margin="0" />
+            <Button Grid.Column="1"
+                    Style="{StaticResource TertiaryButtonStyle}"
+                    Command="{Binding RefreshCommand}"
+                    ToolTip="Reload records, counts, and distribution"
+                    automation:AutomationProperties.Name="Refresh dashboard">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE72C;" Style="{StaticResource ButtonIconStyle}" />
+                    <TextBlock Text="Refresh" />
+                </StackPanel>
+            </Button>
+        </Grid>
 
-                <Border Style="{StaticResource CardStyle}">
-                    <Grid>
+        <!-- Toolbar: scope, search, filter, and saved searches in one row. -->
+        <Grid Grid.Row="1" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" MinWidth="160" />
+                <ColumnDefinition Width="8" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="4" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <ListBox ItemsSource="{Binding TransactionScopes}"
+                     SelectedItem="{Binding SelectedTransactionScope}"
+                     Style="{StaticResource SegmentedListBoxStyle}"
+                     automation:AutomationProperties.Name="Transaction view" />
+
+            <Grid Grid.Column="2">
+                <TextBox x:Name="TransactionSearchBox"
+                         Padding="34,6,40,6"
+                         Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
+                         TextChanged="TransactionSearchBox_OnTextChanged"
+                         PreviewKeyDown="TransactionSearchBox_OnPreviewKeyDown"
+                         MaxLength="256"
+                         ToolTip="Type anywhere on Dashboard or scan a printed 1297 QR code to search by 1297 ID, ticket, customer, organization, model, part number, serial number, or status"
+                         automation:AutomationProperties.Name="Search 1297 records" />
+                <TextBlock Text="&#xE721;"
+                           FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                           FontSize="14"
+                           Foreground="{DynamicResource TextMutedBrush}"
+                           Margin="12,0,0,0"
+                           HorizontalAlignment="Left"
+                           VerticalAlignment="Center"
+                           IsHitTestVisible="False" />
+                <TextBlock Text="Type anywhere or scan a 1297 code"
+                           VerticalAlignment="Center"
+                           IsHitTestVisible="False">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionTextStyle}">
+                            <Setter Property="FontSize" Value="13" />
+                            <Setter Property="TextWrapping" Value="NoWrap" />
+                            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                            <Setter Property="Margin" Value="34,0,40,0" />
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SearchQuery}" Value="">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <Button x:Name="ClearSearchButton"
+                        Style="{StaticResource IconButtonStyle}"
+                        Width="26"
+                        MinWidth="26"
+                        Height="26"
+                        MinHeight="26"
+                        Margin="0,0,5,0"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        Focusable="False"
+                        Command="{Binding ClearSearchCommand}"
+                        Click="ClearSearchButton_OnClick"
+                        Visibility="{Binding HasSearchQuery, Converter={StaticResource BooleanToVisibilityConverter}}"
+                        ToolTip="Clear search (Esc)"
+                        automation:AutomationProperties.Name="Clear search">
+                    <TextBlock Text="&#xE711;"
+                               Style="{StaticResource ButtonIconStyle}"
+                               FontSize="11"
+                               Margin="0" />
+                </Button>
+            </Grid>
+
+            <Button Grid.Column="4"
+                    Style="{StaticResource PrimaryButtonStyle}"
+                    Command="{Binding SearchCommand}"
+                    automation:AutomationProperties.Name="Search 1297 records">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE721;" Style="{StaticResource ButtonIconStyle}" />
+                    <TextBlock Text="Search" />
+                </StackPanel>
+            </Button>
+
+            <ComboBox Grid.Column="6"
+                      Width="164"
+                      ItemsSource="{Binding QuickFilters}"
+                      SelectedItem="{Binding SelectedQuickFilter}"
+                      IsEnabled="{Binding IsQuickFilterEnabled}"
+                      ToolTip="{Binding QuickFilterDescription}"
+                      ToolTipService.ShowOnDisabled="True"
+                      automation:AutomationProperties.Name="Show active 1297s" />
+
+            <Grid Grid.Column="8" Width="164">
+                <ComboBox x:Name="SavedSearchCombo"
+                          ItemsSource="{Binding SavedSearches}"
+                          SelectedItem="{Binding SelectedSavedSearch}"
+                          ToolTip="Choose a saved search to run it"
+                          automation:AutomationProperties.Name="Saved searches" />
+                <TextBlock Text="Saved searches"
+                           Margin="11,0,36,0"
+                           VerticalAlignment="Center"
+                           IsHitTestVisible="False">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionTextStyle}">
+                            <Setter Property="FontSize" Value="13" />
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedItem, ElementName=SavedSearchCombo}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+            <Button Grid.Column="10"
+                    Style="{StaticResource IconButtonStyle}"
+                    Command="{Binding SaveSearchCommand}"
+                    ToolTip="Save the current search text for reuse"
+                    automation:AutomationProperties.Name="Save current search">
+                <TextBlock Text="&#xE734;" Style="{StaticResource ButtonIconStyle}" Margin="0" />
+            </Button>
+            <Button Grid.Column="11"
+                    Style="{StaticResource IconButtonStyle}"
+                    Command="{Binding RemoveSavedSearchCommand}"
+                    ToolTip="Remove the selected saved search"
+                    automation:AutomationProperties.Name="Remove selected saved search">
+                <TextBlock Text="&#xE74D;" Style="{StaticResource ButtonIconStyle}" Margin="0" />
+            </Button>
+        </Grid>
+
+        <!-- Stat strip replaces four KPI cards; the age legend lives beside the counts it explains. -->
+        <Border Grid.Row="2"
+                Margin="0,0,0,12"
+                Padding="16,10"
+                Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderNeutralBrush}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource RadiusLarge}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{Binding ActiveDeviceCount}" Style="{StaticResource StatValueStyle}" Foreground="{DynamicResource AccentBrush}" />
+                    <TextBlock Text="Active devices" Style="{StaticResource StatLabelStyle}" />
+                    <Border Style="{StaticResource StatDividerStyle}" />
+                    <TextBlock Text="{Binding ActiveTransactionCount}" Style="{StaticResource StatValueStyle}" />
+                    <TextBlock Text="Active 1297s" Style="{StaticResource StatLabelStyle}" />
+                    <Border Style="{StaticResource StatDividerStyle}" />
+                    <TextBlock Text="{Binding ReturnedTodayCount}" Style="{StaticResource StatValueStyle}" />
+                    <TextBlock Text="Picked up today" Style="{StaticResource StatLabelStyle}" />
+                    <Border Style="{StaticResource StatDividerStyle}" />
+                    <TextBlock Text="{Binding ArchivedTransactionCount}" Style="{StaticResource StatValueStyle}" />
+                    <TextBlock Text="Archived 1297s" Style="{StaticResource StatLabelStyle}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2"
+                            Orientation="Horizontal"
+                            Visibility="{Binding IsQuickFilterEnabled, Converter={StaticResource BooleanToVisibilityConverter}}"
+                            automation:AutomationProperties.Name="Status colour legend">
+                    <TextBlock Text="Days in shop" Style="{StaticResource StatLabelStyle}" Foreground="{DynamicResource TextMutedBrush}" />
+                    <Border Style="{StaticResource LegendChipStyle}" Background="{DynamicResource SuccessSurfaceBrush}">
+                        <TextBlock Text="0–7 days" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SuccessBrush}" />
+                    </Border>
+                    <Border Style="{StaticResource LegendChipStyle}" Background="{DynamicResource InfoSurfaceBrush}">
+                        <TextBlock Text="8–14 days" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource InfoBrush}" />
+                    </Border>
+                    <Border Style="{StaticResource LegendChipStyle}" Background="{DynamicResource WarningSurfaceBrush}">
+                        <TextBlock Text="15–28 days" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource WarningBrush}" />
+                    </Border>
+                    <Border Style="{StaticResource LegendChipStyle}" Background="{DynamicResource DangerSurfaceBrush}">
+                        <TextBlock Text="29+ days" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource DangerBrush}" />
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Work area: the queue owns the height; the inspector shows the selected record. -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="5*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="2*" MinWidth="280" MaxWidth="336" />
+            </Grid.ColumnDefinitions>
+
+            <Border Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderNeutralBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource RadiusLarge}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Margin="16,12,12,8">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="200" />
-                            <ColumnDefinition Width="16" />
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-
-                        <TextBlock Text="Transaction view" Style="{StaticResource FieldLabelStyle}" />
-                        <TextBlock Grid.Column="2" Text="Search 1297 records — type anywhere on Dashboard" Style="{StaticResource FieldLabelStyle}" />
-
-                        <ComboBox Grid.Row="1"
-                                  ItemsSource="{Binding TransactionScopes}"
-                                  SelectedItem="{Binding SelectedTransactionScope}"
-                                  automation:AutomationProperties.Name="Transaction view" />
-
-                        <Grid Grid.Row="1" Grid.Column="2">
-                            <TextBox x:Name="TransactionSearchBox"
-                                     Padding="34,11,44,11"
-                                     Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
-                                     TextChanged="TransactionSearchBox_OnTextChanged"
-                                     PreviewKeyDown="TransactionSearchBox_OnPreviewKeyDown"
-                                     MaxLength="256"
-                                     ToolTip="Type anywhere on Dashboard or scan a printed 1297 QR code to search by 1297 ID, ticket, customer, organization, model, part number, serial number, or status"
-                                     automation:AutomationProperties.Name="Search 1297 records" />
-                            <TextBlock Text="&#xE721;"
-                                       FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                       FontSize="14"
-                                       Foreground="{DynamicResource TextMutedBrush}"
-                                       Margin="12,0,0,0"
-                                       HorizontalAlignment="Left"
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="1297 transactions" Style="{StaticResource SectionTitleStyle}" Margin="0" />
+                            <TextBlock Text="{Binding ResultCountText}"
+                                       Margin="10,0,0,0"
                                        VerticalAlignment="Center"
-                                       IsHitTestVisible="False" />
-                            <TextBlock Text="Type anywhere or scan a 1297 code"
-                                       Margin="34,0,0,0"
-                                       VerticalAlignment="Center"
-                                       IsHitTestVisible="False">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionTextStyle}">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding SearchQuery}" Value="">
-                                                <Setter Property="Visibility" Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                            <Button x:Name="ClearSearchButton"
-                                    Style="{StaticResource IconButtonStyle}"
-                                    Width="32"
-                                    MinWidth="32"
-                                    Height="32"
-                                    MinHeight="32"
-                                    Margin="0,0,6,0"
-                                    HorizontalAlignment="Right"
-                                    VerticalAlignment="Center"
-                                    Focusable="False"
-                                    Command="{Binding ClearSearchCommand}"
-                                    Click="ClearSearchButton_OnClick"
-                                    Visibility="{Binding HasSearchQuery, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                    ToolTip="Clear search (Esc)"
-                                    automation:AutomationProperties.Name="Clear search">
-                                <TextBlock Text="&#xE711;"
-                                           Style="{StaticResource ButtonIconStyle}"
-                                           FontSize="12"
-                                           Margin="0" />
-                            </Button>
-                        </Grid>
-
-                        <Button Grid.Row="1"
-                                Grid.Column="4"
-                                Style="{StaticResource PrimaryButtonStyle}"
-                                Command="{Binding SearchCommand}"
-                                MinWidth="102"
-                                automation:AutomationProperties.Name="Search 1297 records">
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}" />
+                        </StackPanel>
+                        <Button Grid.Column="1"
+                                Style="{StaticResource TertiaryButtonStyle}"
+                                Command="{Binding ToggleChartCommand}"
+                                MinHeight="28"
+                                Padding="10,3"
+                                Visibility="{Binding IsChartCollapsed, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                ToolTip="Show the Device distribution breakdown again"
+                                automation:AutomationProperties.Name="Show device distribution chart">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE721;" Style="{StaticResource ButtonIconStyle}" />
-                                <TextBlock Text="Search" />
+                                <TextBlock Text="&#xE9D2;" Style="{StaticResource ButtonIconStyle}" />
+                                <TextBlock Text="Show distribution" />
                             </StackPanel>
                         </Button>
-
-                        <TextBlock Grid.Row="2"
-                                   Text="Show"
-                                   Margin="0,14,0,0"
-                                   Style="{StaticResource FieldLabelStyle}" />
-                        <TextBlock Grid.Row="2"
-                                   Grid.Column="2"
-                                   Text="Saved searches"
-                                   Margin="0,14,0,0"
-                                   Style="{StaticResource FieldLabelStyle}" />
-
-                        <ComboBox Grid.Row="3"
-                                  ItemsSource="{Binding QuickFilters}"
-                                  SelectedItem="{Binding SelectedQuickFilter}"
-                                  IsEnabled="{Binding IsQuickFilterEnabled}"
-                                  ToolTip="{Binding QuickFilterDescription}"
-                                  ToolTipService.ShowOnDisabled="True"
-                                  automation:AutomationProperties.Name="Show active 1297s" />
-
-                        <Grid Grid.Row="3" Grid.Column="2" Grid.ColumnSpan="3">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="12" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="8" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <ComboBox ItemsSource="{Binding SavedSearches}"
-                                      SelectedItem="{Binding SelectedSavedSearch}"
-                                      ToolTip="Choose a saved search to run it"
-                                      automation:AutomationProperties.Name="Saved searches" />
-                            <Button Grid.Column="2"
-                                    Style="{StaticResource SecondaryButtonStyle}"
-                                    Command="{Binding SaveSearchCommand}"
-                                    ToolTip="Save the current search text for reuse"
-                                    automation:AutomationProperties.Name="Save current search">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE734;" Style="{StaticResource ButtonIconStyle}" />
-                                    <TextBlock Text="Save search" />
-                                </StackPanel>
-                            </Button>
-                            <Button Grid.Column="4"
-                                    Content="Remove"
-                                    Style="{StaticResource TertiaryButtonStyle}"
-                                    Command="{Binding RemoveSavedSearchCommand}"
-                                    ToolTip="Remove the selected saved search"
-                                    automation:AutomationProperties.Name="Remove selected saved search" />
-                        </Grid>
                     </Grid>
-                </Border>
 
-                <!-- Operational metrics: the active-device state is intentionally primary. -->
-                <Grid Margin="0,0,0,16">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="1.2*" />
-                        <ColumnDefinition Width="12" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="12" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="12" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
+                    <ProgressBar Grid.Row="1"
+                                 Height="2"
+                                 VerticalAlignment="Top"
+                                 Panel.ZIndex="1"
+                                 IsIndeterminate="True"
+                                 BorderThickness="0"
+                                 Foreground="{DynamicResource AccentFillBrush}"
+                                 Background="Transparent"
+                                 Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
-                    <Border Style="{StaticResource PrimaryMetricCardStyle}">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Active devices" Style="{StaticResource CardTitleStyle}" />
-                                <TextBlock Grid.Column="1"
-                                           Text="&#xE8B7;"
-                                           FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                           Foreground="{DynamicResource AccentBrush}" />
-                            </Grid>
-                            <TextBlock Grid.Row="1"
-                                       Text="{Binding ActiveDeviceCount}"
-                                       Style="{StaticResource NumericKpiStyle}"
-                                       Margin="0,8,0,4" />
-                            <TextBlock Grid.Row="2" Text="Currently issued" Style="{StaticResource CaptionTextStyle}" />
-                        </Grid>
-                    </Border>
+                    <DataGrid x:Name="TransactionGrid"
+                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                              Grid.Row="1"
+                              Margin="0,0,0,6"
+                              BorderThickness="0"
+                              ItemsSource="{Binding Transactions}"
+                              SelectedItem="{Binding SelectedTransaction}"
+                              IsReadOnly="True"
+                              MouseDoubleClick="TransactionGrid_OnMouseDoubleClick"
+                              PreviewMouseRightButtonDown="TransactionGrid_OnPreviewMouseRightButtonDown"
+                              PreviewKeyDown="TransactionGrid_OnPreviewKeyDown"
+                              Visibility="{Binding HasTransactions, Converter={StaticResource BooleanToVisibilityConverter}}"
+                              automation:AutomationProperties.Name="1297 transaction results"
+                              automation:AutomationProperties.HelpText="Double-click a row for Documents, press Enter to open its PDF, or right-click for more actions.">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Start pickup" InputGestureText="Alt+P" Command="{Binding PartialPickupCommand}" />
+                                <MenuItem Header="Close out 1297" InputGestureText="Alt+C" Command="{Binding CloseoutSelectedCommand}" />
+                                <Separator />
+                                <MenuItem Header="Documents" InputGestureText="Alt+D" Command="{Binding DocumentsCommand}" />
+                                <MenuItem Header="Open PDF" InputGestureText="Enter / Ctrl+O" Command="{Binding OpenSelectedPdfCommand}" />
+                                <MenuItem Header="Print 1297's" InputGestureText="Ctrl+P" Command="{Binding PrintTwoCopiesCommand}" />
+                                <Separator />
+                                <MenuItem Header="Copy full 1297 ID" Click="CopyTransactionId_OnClick" />
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="1297 ID" Binding="{Binding ShortTransactionId}" SortMemberPath="TransactionId" Width="96">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Margin" Value="2,0" />
+                                        <Setter Property="FontFamily" Value="Cascadia Mono, Consolas" />
+                                        <Setter Property="FontSize" Value="12" />
+                                        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                                        <Setter Property="ToolTip" Value="{Binding TransactionId}" />
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                            <DataGridTextColumn Header="Ticket" Binding="{Binding TicketNumber}" Width="110" ElementStyle="{StaticResource TrimmedCellTextStyle}" />
+                            <DataGridTextColumn Header="Customer" Binding="{Binding CustomerName}" Width="*" MinWidth="140" ElementStyle="{StaticResource TrimmedCellTextStyle}" />
+                            <DataGridTextColumn Header="Qty" Binding="{Binding DeviceCount}" Width="48" />
+                            <DataGridTemplateColumn Header="Status" SortMemberPath="StatusSummary" Width="150" CellTemplate="{StaticResource StatusChipTemplate}" />
+                            <DataGridTextColumn x:Name="DaysOpenColumn" Header="Days" Binding="{Binding DaysOpen}" Width="60">
+                                <DataGridTextColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
+                                        <Setter Property="ToolTip" Value="Calendar days since intake; the Status chip colour shows the age band. Click to sort." />
+                                    </Style>
+                                </DataGridTextColumn.HeaderStyle>
+                            </DataGridTextColumn>
+                            <!-- Closed is always blank for active records and Days open for archived ones; DashboardView shows the one that applies to the current view. -->
+                            <DataGridTextColumn x:Name="ClosedColumn" Header="Closed" Binding="{Binding ClosedAt, StringFormat={}{0:MMM d, yyyy}}" Width="104" Visibility="Collapsed" />
+                        </DataGrid.Columns>
+                    </DataGrid>
 
-                    <Border Grid.Column="2" Style="{StaticResource MetricCardStyle}">
-                        <StackPanel>
-                            <TextBlock Text="Active 1297s" Style="{StaticResource CardTitleStyle}" />
-                            <TextBlock Text="{Binding ActiveTransactionCount}"
-                                       Style="{StaticResource NumericKpiStyle}"
-                                       Margin="0,8,0,4" />
-                            <TextBlock Text="Open hand receipts" Style="{StaticResource CaptionTextStyle}" />
-                        </StackPanel>
-                    </Border>
-
-                    <Border Grid.Column="4" Style="{StaticResource MetricCardStyle}">
-                        <StackPanel>
-                            <TextBlock Text="Picked up today" Style="{StaticResource CardTitleStyle}" />
-                            <TextBlock Text="{Binding ReturnedTodayCount}"
-                                       Style="{StaticResource NumericKpiStyle}"
-                                       Margin="0,8,0,4" />
-                            <TextBlock Text="Devices returned" Style="{StaticResource CaptionTextStyle}" />
-                        </StackPanel>
-                    </Border>
-
-                    <Border Grid.Column="6" Style="{StaticResource MetricCardStyle}">
-                        <StackPanel>
-                            <TextBlock Text="Archived 1297s" Style="{StaticResource CardTitleStyle}" />
-                            <TextBlock Text="{Binding ArchivedTransactionCount}"
-                                       Style="{StaticResource NumericKpiStyle}"
-                                       Margin="0,8,0,4" />
-                            <TextBlock Text="Completed records" Style="{StaticResource CaptionTextStyle}" />
-                        </StackPanel>
-                    </Border>
+                    <StackPanel Grid.Row="1"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                MaxWidth="380"
+                                Visibility="{Binding HasNoTransactions, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <TextBlock Text="&#xE721;"
+                                   FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                   FontSize="22"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   HorizontalAlignment="Center" />
+                        <TextBlock Text="No matching 1297 records"
+                                   Style="{StaticResource CardTitleStyle}"
+                                   Margin="0,10,0,4"
+                                   HorizontalAlignment="Center" />
+                        <TextBlock Text="Adjust the search text or switch between Active 1297s and Archive."
+                                   Style="{StaticResource SupportingTextStyle}"
+                                   TextAlignment="Center" />
+                    </StackPanel>
                 </Grid>
+            </Border>
 
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="3*" />
-                        <ColumnDefinition>
-                            <ColumnDefinition.Style>
-                                <Style TargetType="ColumnDefinition">
-                                    <Setter Property="Width" Value="16" />
+            <!-- Inspector -->
+            <Border Grid.Column="2" Style="{StaticResource InspectorPanelStyle}" Padding="0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                    <StackPanel Margin="16">
+                        <!-- Nothing selected -->
+                        <StackPanel Margin="0,8,0,16">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Collapsed" />
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsChartCollapsed}" Value="True">
-                                            <Setter Property="Width" Value="0" />
+                                        <DataTrigger Binding="{Binding HasNextStep}" Value="False">
+                                            <Setter Property="Visibility" Value="Visible" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
-                            </ColumnDefinition.Style>
-                        </ColumnDefinition>
-                        <ColumnDefinition>
-                            <ColumnDefinition.Style>
-                                <Style TargetType="ColumnDefinition">
-                                    <Setter Property="Width" Value="*" />
-                                    <Setter Property="MinWidth" Value="250" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsChartCollapsed}" Value="True">
-                                            <Setter Property="Width" Value="0" />
-                                            <Setter Property="MinWidth" Value="0" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </ColumnDefinition.Style>
-                        </ColumnDefinition>
-                    </Grid.ColumnDefinitions>
+                            </StackPanel.Style>
+                            <TextBlock Text="&#xE8A9;"
+                                       FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                       FontSize="20"
+                                       Foreground="{DynamicResource TextMutedBrush}" />
+                            <TextBlock Text="No 1297 selected" Style="{StaticResource CardTitleStyle}" Margin="0,10,0,4" />
+                            <TextBlock Text="Select a row to see its devices, age, and the suggested next step. Double-click opens Documents; Enter opens the PDF."
+                                       Style="{StaticResource SupportingTextStyle}" FontSize="13" />
+                        </StackPanel>
 
-                    <Border Style="{StaticResource CardStyle}">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-
-                            <Grid>
+                        <!-- Selected record -->
+                        <StackPanel Visibility="{Binding HasNextStep, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <TextBlock Text="SELECTED 1297" Style="{StaticResource EyebrowStyle}" />
+                            <Grid Margin="0,6,0,2">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding SelectedTransaction.TicketNumber}"
+                                           FontFamily="Segoe UI Variable Display, Segoe UI"
+                                           FontSize="18"
+                                           FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis" />
+                                <ContentPresenter Grid.Column="1"
+                                                  Content="{Binding SelectedTransaction}"
+                                                  ContentTemplate="{StaticResource StatusChipTemplate}"
+                                                  VerticalAlignment="Center" />
+                            </Grid>
+                            <TextBlock Text="{Binding SelectedTransaction.CustomerName}"
+                                       Style="{StaticResource SupportingTextStyle}"
+                                       FontSize="13"
+                                       TextWrapping="NoWrap"
+                                       TextTrimming="CharacterEllipsis"
+                                       Margin="0,0,0,14" />
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <StackPanel>
-                                    <TextBlock Text="1297 transactions" Style="{StaticResource SectionTitleStyle}" />
-                                    <TextBlock Text="One row represents one ticket and its associated devices."
-                                               Style="{StaticResource PageSubtitleStyle}" />
-                                    <WrapPanel Margin="0,8,0,0"
-                                               Visibility="{Binding IsQuickFilterEnabled, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                               automation:AutomationProperties.Name="Status colour legend">
-                                        <TextBlock Text="Status colour = days in shop:"
-                                                   Style="{StaticResource CaptionTextStyle}"
-                                                   VerticalAlignment="Center"
-                                                   Margin="0,0,8,0" />
-                                        <Border CornerRadius="9" Padding="8,1" Margin="0,0,6,0" Background="{DynamicResource SuccessSurfaceBrush}">
-                                            <TextBlock Text="0–7 days" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SuccessBrush}" />
-                                        </Border>
-                                        <Border CornerRadius="9" Padding="8,1" Margin="0,0,6,0" Background="{DynamicResource InfoSurfaceBrush}">
-                                            <TextBlock Text="8–14 days" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource InfoBrush}" />
-                                        </Border>
-                                        <Border CornerRadius="9" Padding="8,1" Margin="0,0,6,0" Background="{DynamicResource WarningSurfaceBrush}">
-                                            <TextBlock Text="15–28 days" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource WarningBrush}" />
-                                        </Border>
-                                        <Border CornerRadius="9" Padding="8,1" Background="{DynamicResource DangerSurfaceBrush}">
-                                            <TextBlock Text="29+ days" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource DangerBrush}" />
-                                        </Border>
-                                    </WrapPanel>
-                                </StackPanel>
-                                <Button Grid.Column="1"
-                                        Style="{StaticResource TertiaryButtonStyle}"
-                                        Command="{Binding ToggleChartCommand}"
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="1297 ID" Style="{StaticResource InspectorKeyStyle}" />
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding SelectedTransaction.TransactionId}"
+                                           ToolTip="{Binding SelectedTransaction.TransactionId}"
+                                           Style="{StaticResource InspectorValueStyle}"
+                                           FontFamily="Cascadia Mono, Consolas"
+                                           FontSize="12" />
+                                <Button Grid.Column="2"
+                                        Style="{StaticResource IconButtonStyle}"
+                                        Width="24" MinWidth="24" Height="22" MinHeight="22"
+                                        Margin="4,-4,0,0"
                                         VerticalAlignment="Top"
-                                        Margin="0,0,10,0"
-                                        Visibility="{Binding IsChartCollapsed, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                        ToolTip="Show the Device distribution chart again"
-                                        automation:AutomationProperties.Name="Show device distribution chart">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="&#xE9D2;" Style="{StaticResource ButtonIconStyle}" />
-                                        <TextBlock Text="Show chart" />
-                                    </StackPanel>
+                                        Click="CopyTransactionId_OnClick"
+                                        ToolTip="Copy full 1297 ID"
+                                        automation:AutomationProperties.Name="Copy full 1297 ID">
+                                    <TextBlock Text="&#xE8C8;" Style="{StaticResource ButtonIconStyle}" FontSize="12" Margin="0" />
                                 </Button>
-                                <Border Grid.Column="2"
-                                        Style="{StaticResource NeutralPillStyle}"
-                                        VerticalAlignment="Top">
-                                    <TextBlock Text="{Binding ResultCountText}"
-                                               FontSize="12"
-                                               FontWeight="SemiBold"
-                                               Foreground="{DynamicResource TextSecondaryBrush}" />
-                                </Border>
+                                <TextBlock Grid.Row="1" Text="Organization" Style="{StaticResource InspectorKeyStyle}" />
+                                <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding SelectedTransaction.Organization}" Style="{StaticResource InspectorValueStyle}" />
+                                <TextBlock Grid.Row="2" Text="Devices" Style="{StaticResource InspectorKeyStyle}" />
+                                <TextBlock Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource InspectorValueStyle}">
+                                    <Run Text="{Binding SelectedTransaction.DeviceCount, Mode=OneWay}" /><Run Text=" total · " /><Run Text="{Binding SelectedTransaction.ReadyForPickupCount, Mode=OneWay}" /><Run Text=" ready" />
+                                </TextBlock>
+                                <TextBlock Grid.Row="3" Text="Issued" Style="{StaticResource InspectorKeyStyle}" />
+                                <TextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding SelectedTransaction.IssuedAt, StringFormat={}{0:ddd, MMM d, yyyy}}" Style="{StaticResource InspectorValueStyle}" />
+                                <TextBlock Grid.Row="4" Text="Age" Style="{StaticResource InspectorKeyStyle}" />
+                                <TextBlock Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding SelectedTransaction.AgeDescription}" Style="{StaticResource InspectorValueStyle}" TextWrapping="Wrap" />
                             </Grid>
 
                             <!-- Suggested next step for the selected 1297; it only offers existing commands. -->
-                            <Border Grid.Row="1"
-                                    Style="{StaticResource InfoCalloutStyle}"
-                                    Padding="12,8"
-                                    Margin="0,14,0,0"
-                                    Visibility="{Binding HasNextStep, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="&#xE76C;"
-                                               Style="{StaticResource ButtonIconStyle}"
-                                               Foreground="{DynamicResource InfoBrush}" />
-                                    <TextBlock Grid.Column="1"
-                                               Text="{Binding NextStepMessage}"
+                            <Border Style="{StaticResource InfoCalloutStyle}" Padding="12,10" Margin="0,12,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="Next step" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource InfoBrush}" />
+                                    <TextBlock Text="{Binding NextStepMessage}"
                                                TextWrapping="Wrap"
-                                               VerticalAlignment="Center"
+                                               FontSize="13"
+                                               Margin="0,3,0,0"
                                                Foreground="{DynamicResource TextPrimaryBrush}" />
-                                    <Button Grid.Column="2"
-                                            Content="{Binding NextStepActionLabel}"
+                                    <Button Content="{Binding NextStepActionLabel}"
                                             Command="{Binding NextStepCommand}"
                                             Style="{StaticResource PrimaryButtonStyle}"
-                                            Margin="12,0,0,0"
+                                            HorizontalAlignment="Stretch"
+                                            Margin="0,10,0,0"
                                             Visibility="{Binding HasNextStepAction, Converter={StaticResource BooleanToVisibilityConverter}}"
                                             automation:AutomationProperties.Name="Run suggested next step" />
-                                </Grid>
+                                </StackPanel>
                             </Border>
 
-                            <Grid Grid.Row="2" Margin="0,14,0,0" MinHeight="370">
-                                <DataGrid x:Name="TransactionGrid"
-                                          ItemsSource="{Binding Transactions}"
-                                          SelectedItem="{Binding SelectedTransaction}"
-                                          IsReadOnly="True"
-                                          MouseDoubleClick="TransactionGrid_OnMouseDoubleClick"
-                                          PreviewMouseRightButtonDown="TransactionGrid_OnPreviewMouseRightButtonDown"
-                                          PreviewKeyDown="TransactionGrid_OnPreviewKeyDown"
-                                          Visibility="{Binding HasTransactions, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                          automation:AutomationProperties.Name="1297 transaction results"
-                                          automation:AutomationProperties.HelpText="Double-click a row for Documents, press Enter to open its PDF, or right-click for more actions.">
-                                    <DataGrid.ContextMenu>
-                                        <ContextMenu>
-                                            <MenuItem Header="Start pickup" InputGestureText="Alt+P" Command="{Binding PartialPickupCommand}" />
-                                            <MenuItem Header="Close out 1297" InputGestureText="Alt+C" Command="{Binding CloseoutSelectedCommand}" />
-                                            <Separator />
-                                            <MenuItem Header="Documents" InputGestureText="Alt+D" Command="{Binding DocumentsCommand}" />
-                                            <MenuItem Header="Open PDF" InputGestureText="Enter / Ctrl+O" Command="{Binding OpenSelectedPdfCommand}" />
-                                            <MenuItem Header="Print 1297's" InputGestureText="Ctrl+P" Command="{Binding PrintTwoCopiesCommand}" />
-                                            <Separator />
-                                            <MenuItem Header="Copy full 1297 ID" Click="CopyTransactionId_OnClick" />
-                                        </ContextMenu>
-                                    </DataGrid.ContextMenu>
-                                    <DataGrid.Columns>
-                                        <DataGridTextColumn Header="1297 ID" Binding="{Binding ShortTransactionId}" SortMemberPath="TransactionId" Width="104">
-                                            <DataGridTextColumn.ElementStyle>
-                                                <Style TargetType="TextBlock">
-                                                    <Setter Property="ToolTip" Value="{Binding TransactionId}" />
-                                                </Style>
-                                            </DataGridTextColumn.ElementStyle>
-                                        </DataGridTextColumn>
-                                        <DataGridTextColumn Header="Ticket" Binding="{Binding TicketNumber}" Width="110" ElementStyle="{StaticResource TrimmedCellTextStyle}" />
-                                        <DataGridTextColumn Header="Customer" Binding="{Binding CustomerName}" Width="*" MinWidth="120" ElementStyle="{StaticResource TrimmedCellTextStyle}" />
-                                        <DataGridTextColumn Header="Org" Binding="{Binding Organization}" Width="80" ElementStyle="{StaticResource TrimmedCellTextStyle}" />
-                                        <DataGridTextColumn Header="Qty" Binding="{Binding DeviceCount}" Width="52" />
-                                        <!-- Status chip: text is the device status, colour is time in the shop (ShopAge bands). -->
-                                        <DataGridTemplateColumn Header="Status" SortMemberPath="StatusSummary" Width="140">
-                                            <DataGridTemplateColumn.CellTemplate>
-                                                <DataTemplate>
-                                                    <Border x:Name="Chip"
-                                                            CornerRadius="9"
-                                                            Padding="8,1"
-                                                            HorizontalAlignment="Left"
-                                                            VerticalAlignment="Top"
-                                                            Background="{DynamicResource SurfaceTertiaryBrush}"
-                                                            ToolTip="{Binding StatusToolTip}">
-                                                        <TextBlock x:Name="ChipText"
-                                                                   Text="{Binding StatusSummary}"
-                                                                   FontSize="12"
-                                                                   FontWeight="SemiBold"
-                                                                   TextTrimming="CharacterEllipsis"
-                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                    </Border>
-                                                    <DataTemplate.Triggers>
-                                                        <DataTrigger Binding="{Binding AgeBand}" Value="New">
-                                                            <Setter TargetName="Chip" Property="Background" Value="{DynamicResource SuccessSurfaceBrush}" />
-                                                            <Setter TargetName="ChipText" Property="Foreground" Value="{DynamicResource SuccessBrush}" />
-                                                        </DataTrigger>
-                                                        <DataTrigger Binding="{Binding AgeBand}" Value="Average">
-                                                            <Setter TargetName="Chip" Property="Background" Value="{DynamicResource InfoSurfaceBrush}" />
-                                                            <Setter TargetName="ChipText" Property="Foreground" Value="{DynamicResource InfoBrush}" />
-                                                        </DataTrigger>
-                                                        <DataTrigger Binding="{Binding AgeBand}" Value="Old">
-                                                            <Setter TargetName="Chip" Property="Background" Value="{DynamicResource WarningSurfaceBrush}" />
-                                                            <Setter TargetName="ChipText" Property="Foreground" Value="{DynamicResource WarningBrush}" />
-                                                        </DataTrigger>
-                                                        <DataTrigger Binding="{Binding AgeBand}" Value="TooOld">
-                                                            <Setter TargetName="Chip" Property="Background" Value="{DynamicResource DangerSurfaceBrush}" />
-                                                            <Setter TargetName="ChipText" Property="Foreground" Value="{DynamicResource DangerBrush}" />
-                                                        </DataTrigger>
-                                                    </DataTemplate.Triggers>
-                                                </DataTemplate>
-                                            </DataGridTemplateColumn.CellTemplate>
-                                        </DataGridTemplateColumn>
-                                        <DataGridTextColumn Header="Issued" Binding="{Binding IssuedAt, StringFormat={}{0:MMM d, yyyy}}" Width="104" />
-                                        <DataGridTextColumn x:Name="DaysOpenColumn" Header="Days" Binding="{Binding DaysOpen}" Width="60">
-                                            <DataGridTextColumn.HeaderStyle>
-                                                <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
-                                                    <Setter Property="ToolTip" Value="Calendar days since intake; the Status chip colour shows the age band. Click to sort." />
-                                                </Style>
-                                            </DataGridTextColumn.HeaderStyle>
-                                        </DataGridTextColumn>
-                                        <!-- Closed is always blank for active records and Days open for archived ones; DashboardView shows the one that applies to the current view. -->
-                                        <DataGridTextColumn x:Name="ClosedColumn" Header="Closed" Binding="{Binding ClosedAt, StringFormat={}{0:MMM d, yyyy}}" Width="104" Visibility="Collapsed" />
-                                    </DataGrid.Columns>
-                                </DataGrid>
-
-                                <Border Style="{StaticResource EmptyStatePanelStyle}"
-                                        Visibility="{Binding HasNoTransactions, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                    <StackPanel HorizontalAlignment="Center" MaxWidth="420">
-                                        <TextBlock Text="&#xE721;"
-                                                   FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                                   FontSize="24"
-                                                   Foreground="{DynamicResource TextMutedBrush}"
-                                                   HorizontalAlignment="Center" />
-                                        <TextBlock Text="No matching 1297 records"
-                                                   Style="{StaticResource CardTitleStyle}"
-                                                   Margin="0,10,0,5"
-                                                   HorizontalAlignment="Center" />
-                                        <TextBlock Text="Adjust the search text or switch between Active 1297s and Archive."
-                                                   Style="{StaticResource SupportingTextStyle}"
-                                                   TextAlignment="Center" />
+                            <TextBlock Text="ACTIONS" Style="{StaticResource EyebrowStyle}" Margin="0,16,0,8" />
+                            <Button Style="{StaticResource ActionListButtonStyle}"
+                                    Command="{Binding PartialPickupCommand}"
+                                    ToolTip="Scan or check the devices being collected, then sign a separate pickup copy (Alt+P)"
+                                    automation:AutomationProperties.Name="Partial pickup for selected 1297"
+                                    automation:AutomationProperties.AcceleratorKey="Alt+P">
+                                <Grid>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE7BF;" Style="{StaticResource ButtonIconStyle}" />
+                                        <TextBlock Text="Partial pickup" />
                                     </StackPanel>
-                                </Border>
-                            </Grid>
+                                    <TextBlock Text="Alt+P" Style="{StaticResource ShortcutHintStyle}" />
+                                </Grid>
+                            </Button>
+                            <Button Style="{StaticResource ActionListButtonStyle}"
+                                    Command="{Binding DocumentsCommand}"
+                                    ToolTip="Original intake and all pickup copies under this record (Alt+D)"
+                                    automation:AutomationProperties.Name="View documents under selected 1297"
+                                    automation:AutomationProperties.AcceleratorKey="Alt+D">
+                                <Grid>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE8B7;" Style="{StaticResource ButtonIconStyle}" />
+                                        <TextBlock Text="Documents" />
+                                    </StackPanel>
+                                    <TextBlock Text="Alt+D" Style="{StaticResource ShortcutHintStyle}" />
+                                </Grid>
+                            </Button>
+                            <Button Style="{StaticResource ActionListButtonStyle}"
+                                    Command="{Binding OpenSelectedPdfCommand}"
+                                    ToolTip="Open the selected 1297 PDF (Enter or Ctrl+O)"
+                                    automation:AutomationProperties.Name="Open selected PDF"
+                                    automation:AutomationProperties.AcceleratorKey="Ctrl+O">
+                                <Grid>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE8A5;" Style="{StaticResource ButtonIconStyle}" />
+                                        <TextBlock Text="Open PDF" />
+                                    </StackPanel>
+                                    <TextBlock Text="Ctrl+O" Style="{StaticResource ShortcutHintStyle}" />
+                                </Grid>
+                            </Button>
+                            <Button Style="{StaticResource ActionListButtonStyle}"
+                                    Command="{Binding PrintTwoCopiesCommand}"
+                                    ToolTip="{Binding PrintAvailabilityMessage}"
+                                    automation:AutomationProperties.Name="Print selected 1297 as two copies on one US Letter sheet"
+                                    automation:AutomationProperties.AcceleratorKey="Ctrl+P">
+                                <Grid>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE749;" Style="{StaticResource ButtonIconStyle}" />
+                                        <TextBlock Text="Print 1297's" />
+                                    </StackPanel>
+                                    <TextBlock Text="Ctrl+P" Style="{StaticResource ShortcutHintStyle}" />
+                                </Grid>
+                            </Button>
+                            <Button Style="{StaticResource ActionListButtonStyle}"
+                                    Command="{Binding CloseoutSelectedCommand}"
+                                    ToolTip="{Binding CloseoutAvailabilityMessage}"
+                                    automation:AutomationProperties.Name="Close out selected 1297"
+                                    automation:AutomationProperties.AcceleratorKey="Alt+C">
+                                <Grid>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE8FB;" Style="{StaticResource ButtonIconStyle}" />
+                                        <TextBlock Text="Close out 1297" />
+                                    </StackPanel>
+                                    <TextBlock Text="Alt+C" Style="{StaticResource ShortcutHintStyle}" />
+                                </Grid>
+                            </Button>
+                            <TextBlock Text="{Binding CloseoutAvailabilityMessage}"
+                                       Style="{StaticResource CaptionTextStyle}"
+                                       Margin="2,2,0,0" />
+                        </StackPanel>
 
-                            <StackPanel Grid.Row="3" Margin="0,14,0,0">
-                                <TextBlock Text="{Binding CloseoutAvailabilityMessage}"
-                                           TextWrapping="Wrap"
-                                           VerticalAlignment="Center"
-                                           Foreground="{DynamicResource TextSecondaryBrush}"
-                                           Margin="0,0,0,10" />
-                                <WrapPanel HorizontalAlignment="Right">
-                                    <Button Content="Documents" Style="{StaticResource SecondaryButtonStyle}"
-                                            Command="{Binding DocumentsCommand}" Margin="0,0,10,8"
-                                            ToolTip="Original intake and all pickup copies under this record (Alt+D)"
-                                            automation:AutomationProperties.Name="View documents under selected 1297"
-                                            automation:AutomationProperties.AcceleratorKey="Alt+D" />
-                                    <Button Style="{StaticResource SecondaryButtonStyle}"
-                                            Command="{Binding OpenSelectedPdfCommand}"
-                                            Margin="0,0,10,8"
-                                            ToolTip="Open the selected 1297 PDF (Enter or Ctrl+O)"
-                                            automation:AutomationProperties.Name="Open selected PDF"
-                                            automation:AutomationProperties.AcceleratorKey="Ctrl+O">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE8A5;" Style="{StaticResource ButtonIconStyle}" />
-                                            <TextBlock Text="Open PDF" />
-                                        </StackPanel>
-                                    </Button>
-                                    <Button Style="{StaticResource SecondaryButtonStyle}"
-                                            Command="{Binding PrintTwoCopiesCommand}"
-                                            ToolTip="{Binding PrintAvailabilityMessage}"
-                                            Margin="0,0,10,8"
-                                            automation:AutomationProperties.Name="Print selected 1297 as two copies on one US Letter sheet"
-                                            automation:AutomationProperties.AcceleratorKey="Ctrl+P">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE749;" Style="{StaticResource ButtonIconStyle}" />
-                                            <TextBlock Text="Print 1297's" />
-                                        </StackPanel>
-                                    </Button>
-                                    <Button Style="{StaticResource SecondaryButtonStyle}"
-                                            Command="{Binding CloseoutSelectedCommand}"
-                                            Margin="0,0,10,8"
-                                            ToolTip="{Binding CloseoutAvailabilityMessage}"
-                                            automation:AutomationProperties.Name="Close out selected 1297"
-                                            automation:AutomationProperties.AcceleratorKey="Alt+C">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE8FB;" Style="{StaticResource ButtonIconStyle}" />
-                                            <TextBlock Text="Close out 1297" />
-                                        </StackPanel>
-                                    </Button>
-                                    <Button Content="Partial pickup" Style="{StaticResource PrimaryButtonStyle}"
-                                            Command="{Binding PartialPickupCommand}" Margin="0,0,0,8"
-                                            ToolTip="Scan or check the devices being collected, then sign a separate pickup copy (Alt+P)"
-                                            automation:AutomationProperties.Name="Partial pickup for selected 1297"
-                                            automation:AutomationProperties.AcceleratorKey="Alt+P" />
-                                </WrapPanel>
-                            </StackPanel>
-                        </Grid>
-                    </Border>
-
-                    <Border Grid.Column="2"
-                            Style="{StaticResource CardStyle}"
-                            Visibility="{Binding IsChartVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-
+                        <!-- Device distribution: sorted bars (single series) replace the pie chart. -->
+                        <Border Style="{StaticResource CompactCardStyle}"
+                                Margin="0,18,0,0"
+                                Padding="0,14,0,0"
+                                BorderThickness="0,1,0,0"
+                                CornerRadius="0"
+                                Background="Transparent"
+                                Visibility="{Binding IsChartVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <Grid>
-                                <StackPanel>
-                                    <TextBlock Text="Device distribution" Style="{StaticResource SectionTitleStyle}" />
-                                    <TextBlock Text="Active devices only" Style="{StaticResource PageSubtitleStyle}" />
-                                </StackPanel>
-                                <Button Style="{StaticResource TertiaryButtonStyle}"
-                                        Content="Hide"
-                                        Command="{Binding ToggleChartCommand}"
-                                        HorizontalAlignment="Right"
-                                        VerticalAlignment="Top"
-                                        ToolTip="Hide the chart so the 1297 table uses the full width. Show chart brings it back."
-                                        automation:AutomationProperties.Name="Hide device distribution chart" />
-                            </Grid>
-
-                            <StackPanel Grid.Row="1" Margin="0,16,0,0">
-                                <TextBlock Text="Group chart by" Style="{StaticResource FieldLabelStyle}" />
-                                <ComboBox ItemsSource="{Binding ChartMetrics}"
-                                          SelectedItem="{Binding SelectedChartMetric}"
-                                          automation:AutomationProperties.Name="Group device chart by" />
-                            </StackPanel>
-
-                            <Grid Grid.Row="2" Margin="0,18,0,0">
-                                <StackPanel Visibility="{Binding HasChartData, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                    <controls:PieChart ItemsSource="{Binding ChartSlices}"
-                                                       Height="230"
-                                                       Margin="0,0,0,16"
-                                                       automation:AutomationProperties.Name="Active device distribution chart"
-                                                       automation:AutomationProperties.HelpText="Hover a slice to identify its category, count, and percentage. The labeled list below provides the same values without requiring a pointer." />
-                                    <ItemsControl ItemsSource="{Binding ChartSlices}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Grid Margin="0,0,0,9">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="20" />
-                                                        <ColumnDefinition Width="*" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <Border Width="12"
-                                                            Height="12"
-                                                            CornerRadius="2"
-                                                            Background="{Binding Brush}"
-                                                            VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="1"
-                                                               Text="{Binding DisplayText}"
-                                                               TextWrapping="Wrap"
-                                                               Style="{StaticResource SupportingTextStyle}" />
-                                                </Grid>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </StackPanel>
-
-                                <Border Style="{StaticResource EmptyStatePanelStyle}"
-                                        Visibility="{Binding HasNoChartData, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                    <StackPanel HorizontalAlignment="Center">
-                                        <TextBlock Text="No active devices"
-                                                   Style="{StaticResource CardTitleStyle}"
-                                                   HorizontalAlignment="Center" />
-                                        <TextBlock Text="Distribution appears after an active intake is finalized."
-                                                   Style="{StaticResource SupportingTextStyle}"
-                                                   TextAlignment="Center"
-                                                   Margin="0,5,0,0" />
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Device distribution" Style="{StaticResource CardTitleStyle}" FontSize="13" />
+                                        <TextBlock Text="Active devices only" Style="{StaticResource CaptionTextStyle}" />
                                     </StackPanel>
-                                </Border>
+                                    <ComboBox Grid.Column="1"
+                                              Width="112"
+                                              MinHeight="28"
+                                              Padding="8,3,30,3"
+                                              ItemsSource="{Binding ChartMetrics}"
+                                              SelectedItem="{Binding SelectedChartMetric}"
+                                              automation:AutomationProperties.Name="Group device chart by" />
+                                    <Button Grid.Column="2"
+                                            Style="{StaticResource IconButtonStyle}"
+                                            Width="28" MinWidth="28" Height="28" MinHeight="28"
+                                            Margin="4,0,0,0"
+                                            Command="{Binding ToggleChartCommand}"
+                                            ToolTip="Hide the distribution. Show distribution brings it back."
+                                            automation:AutomationProperties.Name="Hide device distribution chart">
+                                        <TextBlock Text="&#xE711;" Style="{StaticResource ButtonIconStyle}" FontSize="11" Margin="0" />
+                                    </Button>
+                                </Grid>
+
+                                <ItemsControl Grid.Row="1"
+                                              ItemsSource="{Binding ChartSlices}"
+                                              Visibility="{Binding HasChartData, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                              automation:AutomationProperties.Name="Active device distribution">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,0,0,10" ToolTip="{Binding DisplayText}">
+                                                <Grid Margin="0,0,0,4">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{Binding Label}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Grid.Column="1" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Typography.NumeralAlignment="Tabular">
+                                                        <Run Text="{Binding Value, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" /><Run Text="{Binding Percentage, Mode=OneWay, StringFormat='  {0:0}%'}" />
+                                                    </TextBlock>
+                                                </Grid>
+                                                <ProgressBar Style="{StaticResource BarMeterStyle}" Value="{Binding Percentage, Mode=OneWay}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <TextBlock Grid.Row="1"
+                                           Text="No active devices. Distribution appears after an active intake is finalized."
+                                           Style="{StaticResource CaptionTextStyle}"
+                                           Visibility="{Binding HasNoChartData, Converter={StaticResource BooleanToVisibilityConverter}}" />
                             </Grid>
-                        </Grid>
-                    </Border>
-                </Grid>
-            </StackPanel>
-        </ScrollViewer>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
     </Grid>
 </UserControl>
