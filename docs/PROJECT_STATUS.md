@@ -4,7 +4,9 @@ This is the living development handoff for the files currently in this folder. U
 
 ## Current snapshot
 
-The current verified build is **0.9.11-alpha.1 / MSI 0.9.11**, schema 6; 197 tests passed on 2026-10-20 (evidence: `artifacts/validation/release-0.9.11-gate.log`). Publication authorized by the user on 2026-10-20 as GitHub pre-release `v0.9.11-alpha.1`.
+The current verified build is **0.9.12-alpha.1 / MSI 0.9.12**, schema 6; 197 tests passed on 2026-10-24 (evidence: `artifacts/validation/release-0.9.12-gate.log`). It is the UI redesign (XAML/styles/palettes only; see CHANGELOG). Publication authorized by the user on 2026-10-24 as GitHub pre-release `v0.9.12-alpha.1`.
+
+The previous build is **0.9.11-alpha.1 / MSI 0.9.11**, schema 6; 197 tests passed on 2026-10-20 (evidence: `artifacts/validation/release-0.9.11-gate.log`). Publication authorized by the user on 2026-10-20 as GitHub pre-release `v0.9.11-alpha.1`.
 
 ### 0.9.11 security update and review fixes
 

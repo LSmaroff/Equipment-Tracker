@@ -1,6 +1,20 @@
-# Validation report — 0.9.11-alpha.1
+# Validation report — 0.9.12-alpha.1
 
-## Windows release gate verified for 0.9.11 — 2026-10-20
+## Windows release gate verified for 0.9.12 — 2026-10-24
+
+The canonical release gate passed with exit code 0 in 76 seconds: 197 tests passed, 0 failed, 0 skipped; validation, both dependency audits, offline-runtime review, both publish modes, and MSI creation passed. Full output: `artifacts/validation/release-0.9.12-gate.log`. The published payload's Pkcs and CoreCLR remain .NET 10.0.13 (10.0.1326.50504).
+
+Application `0.9.12-alpha.1`, file/assembly `0.9.12.1` / `0.9.12.0`, MSI `0.9.12`, schema 6. Manifest created `2026-10-24T04:06:42.7092682-06:00`, `UNSIGNED SYNTHETIC-DATA PILOT ONLY`.
+
+- EXE: 70,408,431 bytes; SHA-256 `ae139ad1ec2f4de3bb366a5bead03b574e06e15276bda269f15f8632ac96e142`.
+- MSI: 58,281,638 bytes; SHA-256 `ebb99d95b5849be003d6c2b0d3b1d2234ceb5b06c1aa79107c8f01a9a8957238`.
+- Manifest: SHA-256 `02ecda0f1e096e7d5b5e6ec032be5780a5f538a8d4cf88ccd7d92be957a3448a`.
+
+Redesign integration: the handoff bundle, patches, and source folder matched their published SHA-256 values and tree `d8e8fe41`. Every `x:Name`, event handler, command, and binding the code-behind and view models use is present; the only C# change outside tests is the next-step label. Build, tests, validation, security scan, and offline review were run on the branch before merging. Off-screen renders of the Dashboard (1180×700 and 1440×900) and all eight dialogs at default and minimum sizes in Dark, Graphite, and Light found no controls outside their windows or collapsed, compared with 0.9.11 renders. Not verified: physical keyboard shortcuts, high contrast, display scaling, and the packaged app on a workstation.
+
+Publication authorized by the user on 2026-10-24 as GitHub pre-release `v0.9.12-alpha.1`. No installation or operational-data modification was performed by the assistant.
+
+## Published release — 0.9.11-alpha.1 — 2026-10-20
 
 The canonical release gate passed with exit code 0 in 73 seconds: 197 tests passed, 0 failed, 0 skipped; validation, both dependency audits, offline-runtime review, both publish modes, and MSI creation passed. Full output: `artifacts/validation/release-0.9.11-gate.log`.
 

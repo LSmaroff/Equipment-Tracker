@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased (UI redesign; version not yet assigned)
+## 0.9.12-alpha.1 (UI redesign)
+
+MSI version 0.9.12 (upgrades 0.9.11 and earlier); schema remains 6; 197 tests. No data, settings-format, PDF, or signature-handling changes.
 
 ### Changed
 - Dashboard is queue-first: one toolbar row (Active/Archive switch, search, Show, saved searches), a stat strip with the days-in-shop key, a full-height 1297 table, and a right-hand panel for the selected 1297 (full ID with copy, organization, devices, issue date, age, next step, and every action with its shortcut). Org and Issued moved from the table into that panel.
