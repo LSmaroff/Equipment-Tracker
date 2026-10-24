@@ -103,7 +103,7 @@
                             </TextBlock>
                             <TextBlock Text="Find records on Dashboard" Style="{StaticResource CardTitleStyle}" />
                             <TextBlock Style="{StaticResource SupportingTextStyle}" Margin="0,6,0,16">
-                                The 1297 list updates as you type or delete in the search box; Enter and <Bold>Search</Bold> still work. Select the <Bold>×</Bold> in the search box or press <Bold>Esc</Bold> to clear the search and show every record again. A scanned 1297 QR code still opens that record directly. The <Bold>Status</Bold> chip color shows how long an active 1297 has been in the shop: green for 0–7 days, blue for 8–14 days, amber for 15–28 days, and red for 29 or more days; the legend above the table shows the same day ranges. Hover over a chip for every status and the exact age; devices already picked up are not repeated in an active record's chip. Use <Bold>Show</Bold> to list only active 1297s that are <Bold>Ready for pickup</Bold>, <Bold>15+ days in shop</Bold>, or <Bold>29+ days in shop</Bold>; the age filters list the oldest first. <Bold>Days</Bold> can be sorted by clicking its header. Choose <Bold>Save search</Bold> to keep the current search text, pick it later from <Bold>Saved searches</Bold>, or <Bold>Remove</Bold> it. The count beside the list shows how many records match out of the total. The <Bold>1297 ID</Bold> column shows the short unique code at the end of each ID; hover over it to see the full ID. Scanning and searching still use the full ID. <Bold>Days</Bold> appears for active records and <Bold>Closed</Bold> for archived records. To change colors, choose <Bold>Dark</Bold>, <Bold>Graphite</Bold>, <Bold>Light</Bold>, or <Bold>System</Bold> under Appearance at the bottom of the navigation bar; each technician's choice is saved on this workstation. When a record is selected, a blue note above the table suggests the next step, for example <Bold>Start pickup (Alt+P)</Bold> when devices are ready; it only offers the normal commands. Right-click a row for Start pickup, Close out, Documents, Open PDF, Print, or Copy full 1297 ID. Double-click a row to open Documents, press Enter to open its PDF, and use <Bold>Alt+P</Bold> pickup, <Bold>Alt+C</Bold> close out, <Bold>Alt+D</Bold> documents, <Bold>Ctrl+O</Bold> open PDF, and <Bold>Ctrl+P</Bold> print. Letter keys without Alt or Ctrl still go to the search box. Choose <Bold>Hide</Bold> on Device distribution to give the table the full width, and <Bold>Show chart</Bold> to bring it back; the choice is remembered.
+                                The 1297 list fills the page and updates as you type or delete in the search box; Enter and <Bold>Search</Bold> still work. Select the <Bold>×</Bold> in the search box or press <Bold>Esc</Bold> to clear the search and show every record again. A scanned 1297 QR code still opens that record directly. Switch between <Bold>Active 1297s</Bold> and <Bold>Archive</Bold> with the switch at the left of the toolbar. The <Bold>Status</Bold> chip color shows how long an active 1297 has been in the shop: green for 0–7 days, blue for 8–14 days, amber for 15–28 days, and red for 29 or more days; the <Bold>Days in shop</Bold> key beside the counts shows the same ranges. Hover over a chip for every status and the exact age; devices already picked up are not repeated in an active record's chip. Use the <Bold>Show</Bold> list (it reads <Bold>All records</Bold> by default) to list only active 1297s that are <Bold>Ready for pickup</Bold>, <Bold>15+ days in shop</Bold>, or <Bold>29+ days in shop</Bold>; the age filters list the oldest first. <Bold>Days</Bold> can be sorted by clicking its header. Use the star to save the current search text, pick it later from <Bold>Saved searches</Bold>, or use the bin to remove it. The count beside the list title shows how many records match out of the total. The <Bold>1297 ID</Bold> column shows the short unique code at the end of each ID; the panel on the right shows the full ID with a copy button. Scanning and searching still use the full ID. <Bold>Days</Bold> appears for active records and <Bold>Closed</Bold> for archived records. When a record is selected, the panel on the right shows its organization, devices, issue date, and age, a <Bold>Next step</Bold> note (for example <Bold>Start pickup (Alt+S)</Bold> when devices are ready; it only offers the normal commands), and every action with its shortcut. Right-click a row for the same actions or Copy full 1297 ID. Double-click a row to open Documents. With nothing selected, the panel shows <Bold>Device distribution</Bold> as sorted bars grouped by status, model, or customer; select <Bold>×</Bold> to hide it and <Bold>Show distribution</Bold> to bring it back; the choice is remembered. To change colors, choose <Bold>Dark</Bold>, <Bold>Graphite</Bold>, <Bold>Light</Bold>, or <Bold>System</Bold> under Appearance at the bottom of the navigation bar; each technician's choice is saved on this workstation. Keyboard shortcuts are listed in <Bold>Keyboard shortcuts</Bold> below.
                             </TextBlock>
                             <TextBlock Text="Update status or record a partial pickup" Style="{StaticResource CardTitleStyle}" />
                             <TextBlock Style="{StaticResource SupportingTextStyle}" Margin="0,5,0,0">
@@ -125,11 +125,76 @@
                         <StackPanel Grid.Column="1">
                             <TextBlock Text="Sign pickups, review documents, and archive" Style="{StaticResource CardTitleStyle}" />
                             <TextBlock Style="{StaticResource SupportingTextStyle}" Margin="0,5,0,0">
-                                A partial pickup opens a separate 1297 copy made from the preserved original signed intake. Only the devices selected for that pickup are crossed out and the return date is filled. Have the customer sign the exact <Bold>Pickup Signature</Bold> field in Adobe, save, close Adobe, then verify and save the pickup. No selected device becomes Returned until verification succeeds. The parent 1297 stays active while devices remain; repeat with a new signed copy for each later subset. The last verified pickup archives the one parent with all signed pickup copies. Use <Bold>Documents</Bold> on Dashboard to open the original, current or final copy, and each signed pickup identified by device numbers and signer. The existing <Bold>Close out 1297</Bold> command remains available when the full-record closeout workflow is appropriate. Dashboard type/scan-to-search and the labeled chart legend/hover details work as before.
+                                A partial pickup opens a separate 1297 copy made from the preserved original signed intake. Only the devices selected for that pickup are crossed out and the return date is filled. Have the customer sign the exact <Bold>Pickup Signature</Bold> field in Adobe, save, close Adobe, then verify and save the pickup. No selected device becomes Returned until verification succeeds. The parent 1297 stays active while devices remain; repeat with a new signed copy for each later subset. The last verified pickup archives the one parent with all signed pickup copies. Use <Bold>Documents</Bold> on Dashboard to open the original, current or final copy, and each signed pickup identified by device numbers and signer. The existing <Bold>Close out 1297</Bold> command remains available when the full-record closeout workflow is appropriate. Dashboard type/scan-to-search and the Device distribution bars work as before.
                             </TextBlock>
                         </StackPanel>
                     </Grid>
                 </StackPanel>
+            </Border>
+
+            <!-- Keyboard reference: every key sits on the left half of a QWERTY keyboard. -->
+            <Border Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="36" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="&#xE765;"
+                               FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                               Foreground="{DynamicResource AccentBrush}"
+                               FontSize="17"
+                               VerticalAlignment="Top" />
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="Keyboard shortcuts" Style="{StaticResource SectionTitleStyle}" />
+                        <TextBlock Style="{StaticResource SupportingTextStyle}" Margin="0,5,0,12">
+                            Every shortcut is on the left side of the keyboard, so one hand stays on the keyboard while the other scans. Hold <Bold>Alt</Bold> with your thumb. Letter keys without Alt still go to the Dashboard search box.
+                        </TextBlock>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Column="0" Grid.ColumnSpan="2" Text="Anywhere" Style="{StaticResource EyebrowStyle}" Margin="0,0,0,6" />
+                            <TextBlock Grid.Column="2" Grid.ColumnSpan="2" Text="Dashboard, selected 1297" Style="{StaticResource EyebrowStyle}" Margin="0,0,0,6" />
+
+                            <TextBlock Grid.Row="1" Text="Alt+1" Style="{StaticResource MonospaceTextStyle}" Margin="0,0,0,6" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="Dashboard" Style="{StaticResource SupportingTextStyle}" />
+                            <TextBlock Grid.Row="2" Text="Alt+2" Style="{StaticResource MonospaceTextStyle}" Margin="0,0,0,6" />
+                            <TextBlock Grid.Row="2" Grid.Column="1" Text="New intake" Style="{StaticResource SupportingTextStyle}" />
+                            <TextBlock Grid.Row="3" Text="Alt+3" Style="{StaticResource MonospaceTextStyle}" Margin="0,0,0,6" />
+                            <TextBlock Grid.Row="3" Grid.Column="1" Text="Equipment status" Style="{StaticResource SupportingTextStyle}" />
+                            <TextBlock Grid.Row="4" Text="Alt+4" Style="{StaticResource MonospaceTextStyle}" Margin="0,0,0,6" />
+                            <TextBlock Grid.Row="4" Grid.Column="1" Text="Recovery" Style="{StaticResource SupportingTextStyle}" />
+                            <TextBlock Grid.Row="5" Text="Alt+5" Style="{StaticResource MonospaceTextStyle}" Margin="0,0,0,6" />
+                            <TextBlock Grid.Row="5" Grid.Column="1" Text="Settings" Style="{StaticResource SupportingTextStyle}" />
+                            <TextBlock Grid.Row="6" Text="F1 · F5 · Esc" Style="{StaticResource MonospaceTextStyle}" Margin="0,0,0,6" />
+                            <TextBlock Grid.Row="6" Grid.Column="1" Text="This guide · Refresh · Clear search" Style="{StaticResource SupportingTextStyle}" />
+
+                            <TextBlock Grid.Row="1" Grid.Column="2" Text="Alt+S" Style="{StaticResource MonospaceTextStyle}" Margin="0,0,0,6" />
+                            <TextBlock Grid.Row="1" Grid.Column="3" Text="Start pickup" Style="{StaticResource SupportingTextStyle}" />
+                            <TextBlock Grid.Row="2" Grid.Column="2" Text="Alt+D" Style="{StaticResource MonospaceTextStyle}" Margin="0,0,0,6" />
+                            <TextBlock Grid.Row="2" Grid.Column="3" Text="Documents" Style="{StaticResource SupportingTextStyle}" />
+                            <TextBlock Grid.Row="3" Grid.Column="2" Text="Alt+F" Style="{StaticResource MonospaceTextStyle}" Margin="0,0,0,6" />
+                            <TextBlock Grid.Row="3" Grid.Column="3" Text="Open PDF (also Enter; Alt+F on Equipment status and Recovery)" Style="{StaticResource SupportingTextStyle}" />
+                            <TextBlock Grid.Row="4" Grid.Column="2" Text="Alt+R" Style="{StaticResource MonospaceTextStyle}" Margin="0,0,0,6" />
+                            <TextBlock Grid.Row="4" Grid.Column="3" Text="Print 1297's" Style="{StaticResource SupportingTextStyle}" />
+                            <TextBlock Grid.Row="5" Grid.Column="2" Text="Alt+C" Style="{StaticResource MonospaceTextStyle}" Margin="0,0,0,6" />
+                            <TextBlock Grid.Row="5" Grid.Column="3" Text="Close out 1297" Style="{StaticResource SupportingTextStyle}" />
+                            <TextBlock Grid.Row="6" Grid.Column="2" Grid.ColumnSpan="2" Text="Earlier keys Alt+P, Ctrl+O, and Ctrl+P still work." Style="{StaticResource CaptionTextStyle}" />
+                        </Grid>
+                    </StackPanel>
+                </Grid>
             </Border>
 
             <Border Style="{StaticResource CardStyle}">

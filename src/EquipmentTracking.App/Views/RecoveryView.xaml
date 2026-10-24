@@ -2,6 +2,10 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore">
+    <UserControl.InputBindings>
+        <KeyBinding Key="F5" Command="{Binding RefreshCommand}" />
+        <KeyBinding Modifiers="Alt" Key="F" Command="{Binding OpenPdfCommand}" />
+    </UserControl.InputBindings>
     <ScrollViewer VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
         <StackPanel>
@@ -20,7 +24,9 @@
                         Command="{Binding RefreshCommand}"
                         VerticalAlignment="Top"
                         Margin="20,0,0,0"
-                        automation:AutomationProperties.Name="Refresh recovery items">
+                        ToolTip="Reload interrupted workflows (F5)"
+                        automation:AutomationProperties.Name="Refresh recovery items"
+                        automation:AutomationProperties.AcceleratorKey="F5">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE72C;" Style="{StaticResource ButtonIconStyle}" />
                         <TextBlock Text="Refresh" />

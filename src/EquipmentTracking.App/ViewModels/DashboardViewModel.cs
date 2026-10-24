@@ -157,7 +157,7 @@ public sealed class DashboardViewModel : ObservableObject
 
     public string NextStepActionLabel => NextStepCommand == DocumentsCommand
         ? "Documents (Alt+D)"
-        : NextStepCommand == PartialPickupCommand ? "Start pickup (Alt+P)" : string.Empty;
+        : NextStepCommand == PartialPickupCommand ? "Start pickup (Alt+S)" : string.Empty;
 
     public bool HasNextStepAction => NextStepCommand is not null;
 

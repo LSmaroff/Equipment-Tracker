@@ -660,8 +660,11 @@
         <Setter Property="CanUserResizeRows" Value="False" />
         <Setter Property="GridLinesVisibility" Value="Horizontal" />
         <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource BorderNeutralBrush}" />
-        <Setter Property="HeadersVisibility" Value="Column" />
-        <Setter Property="RowHeaderWidth" Value="0" />
+        <!-- A 3 px row-header strip carries the selection accent; the grid includes it in column
+             layout, so rows never overflow horizontally the way a row border would. -->
+        <Setter Property="HeadersVisibility" Value="All" />
+        <Setter Property="RowHeaderWidth" Value="3" />
+        <Setter Property="RowHeaderStyle" Value="{DynamicResource AccentRowHeaderStyle}" />
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderNeutralBrush}" />
@@ -702,13 +705,29 @@
             <Trigger Property="IsSelected" Value="True">
                 <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
                 <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                <Setter Property="BorderThickness" Value="3,0,0,0" />
             </Trigger>
         </Style.Triggers>
     </Style>
 
     <Style TargetType="DataGridRow" BasedOn="{StaticResource BaseDataGridRowStyle}" />
+
+    <Style x:Key="AccentRowHeaderStyle" TargetType="DataGridRowHeader">
+        <Setter Property="Width" Value="3" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DataGridRowHeader">
+                    <Border Background="{TemplateBinding Background}" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsRowSelected" Value="True">
+                <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
 
     <Style TargetType="DataGridCell">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />

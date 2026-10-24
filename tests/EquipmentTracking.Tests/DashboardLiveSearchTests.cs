@@ -212,7 +212,7 @@ public sealed class DashboardLiveSearchTests
         viewModel.SelectedTransaction = viewModel.Transactions.Single(item => item.TransactionId == OldReadyId);
         Assert.True(viewModel.HasNextStep);
         Assert.Same(viewModel.PartialPickupCommand, viewModel.NextStepCommand);
-        Assert.Equal("Start pickup (Alt+P)", viewModel.NextStepActionLabel);
+        Assert.Equal("Start pickup (Alt+S)", viewModel.NextStepActionLabel);
         Assert.Contains("all 1 remaining device(s) are ready", viewModel.NextStepMessage);
 
         viewModel.SelectedTransaction = viewModel.Transactions.Single(item => item.TransactionId == RecentInShopId);

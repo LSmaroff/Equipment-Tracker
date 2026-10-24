@@ -2,11 +2,18 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore">
-    <!-- Alt/Ctrl shortcuts: plain letters stay reserved for type-anywhere search. -->
+    <!-- Left-hand keymap (Alt under the thumb): S start pickup, D documents, F open PDF,
+         R print, C close out; F5 refreshes. Alt+P, Ctrl+O, and Ctrl+P remain as aliases
+         for technicians who learned the 0.9.8-0.9.11 keys. Plain letters stay reserved
+         for type-anywhere search. -->
     <UserControl.InputBindings>
-        <KeyBinding Modifiers="Alt" Key="P" Command="{Binding PartialPickupCommand}" />
-        <KeyBinding Modifiers="Alt" Key="C" Command="{Binding CloseoutSelectedCommand}" />
+        <KeyBinding Modifiers="Alt" Key="S" Command="{Binding PartialPickupCommand}" />
         <KeyBinding Modifiers="Alt" Key="D" Command="{Binding DocumentsCommand}" />
+        <KeyBinding Modifiers="Alt" Key="F" Command="{Binding OpenSelectedPdfCommand}" />
+        <KeyBinding Modifiers="Alt" Key="R" Command="{Binding PrintTwoCopiesCommand}" />
+        <KeyBinding Modifiers="Alt" Key="C" Command="{Binding CloseoutSelectedCommand}" />
+        <KeyBinding Key="F5" Command="{Binding RefreshCommand}" />
+        <KeyBinding Modifiers="Alt" Key="P" Command="{Binding PartialPickupCommand}" />
         <KeyBinding Modifiers="Control" Key="O" Command="{Binding OpenSelectedPdfCommand}" />
         <KeyBinding Modifiers="Control" Key="P" Command="{Binding PrintTwoCopiesCommand}" />
     </UserControl.InputBindings>
@@ -89,8 +96,9 @@
             <Button Grid.Column="1"
                     Style="{StaticResource TertiaryButtonStyle}"
                     Command="{Binding RefreshCommand}"
-                    ToolTip="Reload records, counts, and distribution"
-                    automation:AutomationProperties.Name="Refresh dashboard">
+                    ToolTip="Reload records, counts, and distribution (F5)"
+                    automation:AutomationProperties.Name="Refresh dashboard"
+                    automation:AutomationProperties.AcceleratorKey="F5">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="&#xE72C;" Style="{StaticResource ButtonIconStyle}" />
                     <TextBlock Text="Refresh" />
@@ -138,6 +146,7 @@
                            VerticalAlignment="Center"
                            IsHitTestVisible="False" />
                 <TextBlock Text="Type anywhere or scan a 1297 code"
+                           Margin="34,0,0,0"
                            VerticalAlignment="Center"
                            IsHitTestVisible="False">
                     <TextBlock.Style>
@@ -145,7 +154,6 @@
                             <Setter Property="FontSize" Value="13" />
                             <Setter Property="TextWrapping" Value="NoWrap" />
                             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-                            <Setter Property="Margin" Value="34,0,40,0" />
                             <Setter Property="Visibility" Value="Collapsed" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding SearchQuery}" Value="">
@@ -341,7 +349,6 @@
                                  Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
                     <DataGrid x:Name="TransactionGrid"
-                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                               Grid.Row="1"
                               Margin="0,0,0,6"
                               BorderThickness="0"
@@ -356,12 +363,12 @@
                               automation:AutomationProperties.HelpText="Double-click a row for Documents, press Enter to open its PDF, or right-click for more actions.">
                         <DataGrid.ContextMenu>
                             <ContextMenu>
-                                <MenuItem Header="Start pickup" InputGestureText="Alt+P" Command="{Binding PartialPickupCommand}" />
+                                <MenuItem Header="Start pickup" InputGestureText="Alt+S" Command="{Binding PartialPickupCommand}" />
                                 <MenuItem Header="Close out 1297" InputGestureText="Alt+C" Command="{Binding CloseoutSelectedCommand}" />
                                 <Separator />
                                 <MenuItem Header="Documents" InputGestureText="Alt+D" Command="{Binding DocumentsCommand}" />
-                                <MenuItem Header="Open PDF" InputGestureText="Enter / Ctrl+O" Command="{Binding OpenSelectedPdfCommand}" />
-                                <MenuItem Header="Print 1297's" InputGestureText="Ctrl+P" Command="{Binding PrintTwoCopiesCommand}" />
+                                <MenuItem Header="Open PDF" InputGestureText="Alt+F / Enter" Command="{Binding OpenSelectedPdfCommand}" />
+                                <MenuItem Header="Print 1297's" InputGestureText="Alt+R" Command="{Binding PrintTwoCopiesCommand}" />
                                 <Separator />
                                 <MenuItem Header="Copy full 1297 ID" Click="CopyTransactionId_OnClick" />
                             </ContextMenu>
@@ -529,15 +536,15 @@
                             <TextBlock Text="ACTIONS" Style="{StaticResource EyebrowStyle}" Margin="0,16,0,8" />
                             <Button Style="{StaticResource ActionListButtonStyle}"
                                     Command="{Binding PartialPickupCommand}"
-                                    ToolTip="Scan or check the devices being collected, then sign a separate pickup copy (Alt+P)"
+                                    ToolTip="Scan or check the devices being collected, then sign a separate pickup copy (Alt+S)"
                                     automation:AutomationProperties.Name="Partial pickup for selected 1297"
-                                    automation:AutomationProperties.AcceleratorKey="Alt+P">
+                                    automation:AutomationProperties.AcceleratorKey="Alt+S">
                                 <Grid>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="&#xE7BF;" Style="{StaticResource ButtonIconStyle}" />
                                         <TextBlock Text="Partial pickup" />
                                     </StackPanel>
-                                    <TextBlock Text="Alt+P" Style="{StaticResource ShortcutHintStyle}" />
+                                    <TextBlock Text="Alt+S" Style="{StaticResource ShortcutHintStyle}" />
                                 </Grid>
                             </Button>
                             <Button Style="{StaticResource ActionListButtonStyle}"
@@ -555,28 +562,28 @@
                             </Button>
                             <Button Style="{StaticResource ActionListButtonStyle}"
                                     Command="{Binding OpenSelectedPdfCommand}"
-                                    ToolTip="Open the selected 1297 PDF (Enter or Ctrl+O)"
+                                    ToolTip="Open the selected 1297 PDF (Alt+F or Enter)"
                                     automation:AutomationProperties.Name="Open selected PDF"
-                                    automation:AutomationProperties.AcceleratorKey="Ctrl+O">
+                                    automation:AutomationProperties.AcceleratorKey="Alt+F">
                                 <Grid>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="&#xE8A5;" Style="{StaticResource ButtonIconStyle}" />
                                         <TextBlock Text="Open PDF" />
                                     </StackPanel>
-                                    <TextBlock Text="Ctrl+O" Style="{StaticResource ShortcutHintStyle}" />
+                                    <TextBlock Text="Alt+F" Style="{StaticResource ShortcutHintStyle}" />
                                 </Grid>
                             </Button>
                             <Button Style="{StaticResource ActionListButtonStyle}"
                                     Command="{Binding PrintTwoCopiesCommand}"
                                     ToolTip="{Binding PrintAvailabilityMessage}"
                                     automation:AutomationProperties.Name="Print selected 1297 as two copies on one US Letter sheet"
-                                    automation:AutomationProperties.AcceleratorKey="Ctrl+P">
+                                    automation:AutomationProperties.AcceleratorKey="Alt+R">
                                 <Grid>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="&#xE749;" Style="{StaticResource ButtonIconStyle}" />
                                         <TextBlock Text="Print 1297's" />
                                     </StackPanel>
-                                    <TextBlock Text="Ctrl+P" Style="{StaticResource ShortcutHintStyle}" />
+                                    <TextBlock Text="Alt+R" Style="{StaticResource ShortcutHintStyle}" />
                                 </Grid>
                             </Button>
                             <Button Style="{StaticResource ActionListButtonStyle}"

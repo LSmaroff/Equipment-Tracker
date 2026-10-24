@@ -77,27 +77,36 @@ public sealed class DashboardLayoutTests
                 // Next-step callout offers the existing pickup command for the selected ready record.
                 Assert.Contains(Descendants<TextBlock>(dashboard), text => text.Text.Contains("ready for pickup", StringComparison.Ordinal));
                 var nextStep = Assert.Single(Descendants<Button>(dashboard),
-                    button => Equals(button.Content, "Start pickup (Alt+P)"));
+                    button => Equals(button.Content, "Start pickup (Alt+S)"));
                 Assert.Equal(Visibility.Visible, nextStep.Visibility);
                 Assert.Same(viewModel.PartialPickupCommand, nextStep.Command);
 
-                // Row actions: right-click menu and Alt/Ctrl shortcuts bound to the existing commands.
+                // Row actions: right-click menu and the left-hand keymap (Alt+S/D/F/R/C, F5) bound to the
+                // existing commands, followed by the 0.9.8-0.9.11 aliases kept for muscle memory.
                 var menu = Assert.IsType<ContextMenu>(grid.ContextMenu);
                 Assert.Equal(
                     new[] { "Start pickup", "Close out 1297", "Documents", "Open PDF", "Print 1297's", "Copy full 1297 ID" },
                     menu.Items.OfType<MenuItem>().Select(item => (string)item.Header));
                 var gestures = dashboard.InputBindings.OfType<KeyBinding>()
                     .Select(binding => $"{binding.Modifiers}+{binding.Key}").ToArray();
-                Assert.Equal(new[] { "Alt+P", "Alt+C", "Alt+D", "Control+O", "Control+P" }, gestures);
+                Assert.Equal(new[] { "Alt+S", "Alt+D", "Alt+F", "Alt+R", "Alt+C", "None+F5", "Alt+P", "Control+O", "Control+P" }, gestures);
+                var commands = dashboard.InputBindings.OfType<KeyBinding>().Select(binding => binding.Command).ToArray();
+                Assert.Equal(new System.Windows.Input.ICommand[]
+                {
+                    viewModel.PartialPickupCommand, viewModel.DocumentsCommand, viewModel.OpenSelectedPdfCommand,
+                    viewModel.PrintTwoCopiesCommand, viewModel.CloseoutSelectedCommand, viewModel.RefreshCommand,
+                    viewModel.PartialPickupCommand, viewModel.OpenSelectedPdfCommand, viewModel.PrintTwoCopiesCommand
+                }, commands);
 
-                // Collapsing the chart gives the table the full width.
+                // The distribution lives in the inspector; collapsing it hides that section and offers
+                // Show distribution above the table. The queue keeps its width.
                 var tableWidthWithChart = grid.ActualWidth;
                 viewModel.ToggleChartCommand.Execute(null);
                 Render(dashboard, 1172, 1150, "dashboard-chart-collapsed");
                 var chartTitle = Descendants<TextBlock>(dashboard).Single(text => text.Text == "Device distribution");
                 var chartCard = (Border)Ancestors(chartTitle).First(item => item is Border { Child: Grid } border && border.Style != null);
                 Assert.Equal(Visibility.Collapsed, chartCard.Visibility);
-                Assert.True(grid.ActualWidth > tableWidthWithChart + 200, "The table did not take the chart's width.");
+                Assert.True(grid.ActualWidth >= tableWidthWithChart - 1, "Hiding the distribution must not shrink the table.");
                 Assert.Contains(Descendants<Button>(dashboard),
                     button => button.Command == viewModel.ToggleChartCommand && button.Visibility == Visibility.Visible);
                 viewModel.ToggleChartCommand.Execute(null);

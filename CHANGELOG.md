@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased (UI redesign; version not yet assigned)
+
+### Changed
+- Dashboard is queue-first: one toolbar row (Active/Archive switch, search, Show, saved searches), a stat strip with the days-in-shop key, a full-height 1297 table, and a right-hand panel for the selected 1297 (full ID with copy, organization, devices, issue date, age, next step, and every action with its shortcut). Org and Issued moved from the table into that panel.
+- Device distribution is a sorted bar list with visible labels and counts instead of the pie chart. The PieChart control and its tests remain in the source but the Dashboard no longer uses it.
+- Equipment status uses the same queue and side panel: the update form sits beside the selected device, with Save status pinned. Part number, issue date, and the full 1297 ID moved from the table into the panel.
+- Shell: the separate top bar is removed (each page keeps its own title), navigation is slimmer, and the status bar is thinner.
+- Dark and Light palettes use neutral graphite surfaces with blue reserved for actions, focus, and selection; Graphite is unchanged. All palettes still pass the WCAG AA contrast check.
+- Denser controls (34 px), 38 px table rows, flat tables, and a 3 px accent strip for the selected row (and same-1297 rows in Equipment status).
+- Data grid cells honour their padding and vertical centering; long values end in an ellipsis with the full value on hover.
+- New intake marks finished steps with a check and explains why locked sections are unavailable.
+
+### Keyboard (left-hand layout)
+- Sections: Alt+1 Dashboard, Alt+2 New intake, Alt+3 Equipment status, Alt+4 Recovery, Alt+5 Settings; F1 opens How to use.
+- Dashboard: Alt+S start pickup, Alt+D documents, Alt+F open PDF, Alt+R print, Alt+C close out, F5 refresh. Alt+P, Ctrl+O, Ctrl+P, and Enter still work.
+- Equipment status: Alt+F open PDF, F5 re-run search. Recovery: Alt+F open PDF, F5 refresh.
+- How to use has a Keyboard shortcuts card.
+
+### Fixed
+- Every ComboBox was 10 px taller than its style because the template's hidden editable TextBox inherited the shared TextBox minimum height.
+
+### Tests and validation
+- DashboardLayoutTests, DashboardLiveSearchTests, and FiftyRecordScenarioTests follow the new layout and keymap (the table width check now excludes the table's own vertical scroll bar).
+- validate.ps1 requires the new shortcuts, the 34,6,40,6 search inset, and a labeled ChartSlices bar list instead of the Dashboard pie chart.
+
 ## 0.9.11-alpha.1
 
 ### Security

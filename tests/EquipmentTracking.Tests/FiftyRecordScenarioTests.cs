@@ -243,10 +243,14 @@ public sealed class FiftyRecordScenarioTests
         Assert.True(checkedChips >= 20, $"Only {checkedChips} rows were realized for chip checks.");
 
         // With many rows the stretchy Customer column must still absorb the spare width
-        // (no blank strip at the right edge of the table).
+        // (no blank strip at the right edge of the table). The queue scrolls inside its own
+        // pane, so the visible vertical scroll bar is not spare width.
         var grid = Descendants<DataGrid>(view).Single();
         var usedWidth = grid.Columns.Where(column => column.Visibility == Visibility.Visible).Sum(column => column.ActualWidth);
-        Assert.True(grid.ActualWidth - usedWidth < 8, $"Table left {grid.ActualWidth - usedWidth:F0}px unused. grid={grid.ActualWidth:F0} cols=" + string.Join(",", grid.Columns.Select(c => $"{c.Header}:{c.ActualWidth:F0}/{c.Width}")) + $" rowHeader={grid.RowHeaderActualWidth:F0}");
+        var verticalScrollBarWidth = Descendants<System.Windows.Controls.Primitives.ScrollBar>(grid)
+            .Where(bar => bar.Orientation == Orientation.Vertical && bar.Visibility == Visibility.Visible)
+            .Sum(bar => bar.ActualWidth);
+        Assert.True(grid.ActualWidth - verticalScrollBarWidth - usedWidth < 8, $"Table left {grid.ActualWidth - usedWidth:F0}px unused. grid={grid.ActualWidth:F0} cols=" + string.Join(",", grid.Columns.Select(c => $"{c.Header}:{c.ActualWidth:F0}/{c.Width}")) + $" rowHeader={grid.RowHeaderActualWidth:F0}");
 
         var output = Environment.GetEnvironmentVariable("ETP_UI_QA_OUTPUT");
         if (!string.IsNullOrWhiteSpace(output))

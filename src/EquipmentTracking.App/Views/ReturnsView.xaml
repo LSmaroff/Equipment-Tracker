@@ -2,6 +2,11 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore">
+    <!-- Same meanings as Dashboard: Alt+F opens the PDF, F5 re-runs the search. -->
+    <UserControl.InputBindings>
+        <KeyBinding Modifiers="Alt" Key="F" Command="{Binding OpenPdfCommand}" />
+        <KeyBinding Key="F5" Command="{Binding SearchCommand}" />
+    </UserControl.InputBindings>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -128,7 +133,6 @@
                                  Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
                     <DataGrid x:Name="EquipmentResultsGrid"
-                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                               Grid.Row="1"
                               Margin="0,0,0,6"
                               BorderThickness="0"
@@ -144,18 +148,24 @@
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsSameTransactionAsSelection}" Value="True">
                                         <Setter Property="Background" Value="{DynamicResource SameTransactionBrush}" />
-                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                                        <Setter Property="BorderThickness" Value="3,0,0,0" />
                                     </DataTrigger>
                                     <Trigger Property="IsSelected" Value="True">
                                         <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
-                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                                        <Setter Property="BorderThickness" Value="3,0,0,0" />
                                         <Setter Property="FontWeight" Value="SemiBold" />
                                     </Trigger>
                                 </Style.Triggers>
                             </Style>
                         </DataGrid.RowStyle>
+                        <!-- Same-1297 rows share the accent strip with the selected row. -->
+                        <DataGrid.RowHeaderStyle>
+                            <Style TargetType="DataGridRowHeader" BasedOn="{StaticResource AccentRowHeaderStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSameTransactionAsSelection}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGrid.RowHeaderStyle>
                         <DataGrid.Columns>
                             <!-- Part number, issue date, and the full 1297 ID move to the inspector; search still covers them. -->
                             <DataGridTextColumn Header="Ticket" Binding="{Binding TicketNumber}" Width="100" ElementStyle="{StaticResource TrimmedCellTextStyle}" />
@@ -315,8 +325,9 @@
                                 <Button Grid.Column="2"
                                         Style="{StaticResource SecondaryButtonStyle}"
                                         Command="{Binding OpenPdfCommand}"
-                                        ToolTip="Open the selected device's 1297 PDF"
-                                        automation:AutomationProperties.Name="Open selected PDF">
+                                        ToolTip="Open the selected device's 1297 PDF (Alt+F)"
+                                        automation:AutomationProperties.Name="Open selected PDF"
+                                        automation:AutomationProperties.AcceleratorKey="Alt+F">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="&#xE8A5;" Style="{StaticResource ButtonIconStyle}" />
                                         <TextBlock Text="PDF" />

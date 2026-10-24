@@ -256,7 +256,7 @@ foreach ($requiredText in @('NuGetAuditMode', 'NU1901', 'NU1902', 'NU1903', 'NU1
 }
 
 $dashboardText = Get-Content (Join-Path $root 'src\EquipmentTracking.App\Views\DashboardView.xaml') -Raw
-foreach ($requiredText in @('Close out selected 1297', "Print 1297's", 'PrintTwoCopiesCommand', 'TransactionScopes', 'Archived 1297s', 'Search 1297 records', 'Type anywhere or scan a 1297 code', 'ClearSearchCommand', 'QuickFilters', 'SelectedQuickFilter', 'SavedSearches', 'SaveSearchCommand', 'RemoveSavedSearchCommand', 'ResultCountText', 'Binding DaysOpen', 'Binding AgeBand', 'Binding StatusToolTip', 'Status colour legend', 'Binding NextStepCommand', 'Binding NextStepMessage', 'DataGrid.ContextMenu', 'TransactionGrid_OnMouseDoubleClick', 'Modifiers="Alt" Key="P"', 'Modifiers="Alt" Key="C"', 'Modifiers="Alt" Key="D"', 'Modifiers="Control" Key="P"', 'ToggleChartCommand', 'Binding IsChartVisible')) {
+foreach ($requiredText in @('Close out selected 1297', "Print 1297's", 'PrintTwoCopiesCommand', 'TransactionScopes', 'Archived 1297s', 'Search 1297 records', 'Type anywhere or scan a 1297 code', 'ClearSearchCommand', 'QuickFilters', 'SelectedQuickFilter', 'SavedSearches', 'SaveSearchCommand', 'RemoveSavedSearchCommand', 'ResultCountText', 'Binding DaysOpen', 'Binding AgeBand', 'Binding StatusToolTip', 'Status colour legend', 'Binding NextStepCommand', 'Binding NextStepMessage', 'DataGrid.ContextMenu', 'TransactionGrid_OnMouseDoubleClick', 'Modifiers="Alt" Key="S"', 'Modifiers="Alt" Key="F"', 'Modifiers="Alt" Key="R"', 'Modifiers="Alt" Key="P"', 'Modifiers="Alt" Key="C"', 'Modifiers="Alt" Key="D"', 'Modifiers="Control" Key="P"', 'ToggleChartCommand', 'Binding IsChartVisible')) {
     if ($dashboardText -notmatch [regex]::Escape($requiredText)) {
         throw "Dashboard is missing '$requiredText'."
     }
@@ -308,7 +308,7 @@ if ($dashboardSearchBinding -notmatch [regex]::Escape('Binding SearchQuery') -or
 
 $searchOverlayGrid = $dashboardSearchBox.ParentNode
 if ($null -eq $searchOverlayGrid -or $searchOverlayGrid.LocalName -ne 'Grid' -or
-    $dashboardSearchBox.GetAttribute('Padding') -ne '34,11,44,11') {
+    $dashboardSearchBox.GetAttribute('Padding') -ne '34,6,40,6') {
     throw 'Dashboard search input must retain the shared overlay grid, its 34-pixel left text inset, and the right inset reserved for the clear button.'
 }
 $clearSearchButton = $searchOverlayGrid.SelectSingleNode(
@@ -406,24 +406,19 @@ foreach ($requiredText in @('public string DisplayText', '{Label}', '{Value}', '
     }
 }
 
-$pieChartNode = $dashboardXml.SelectSingleNode("//*[local-name()='PieChart']")
+# Device distribution is a sorted bar list: every category's label and count are visible text,
+# so the chart needs no pointer to read. Bars are thin meters bound to the same ChartSlices data.
 $automationNamespace = 'clr-namespace:System.Windows.Automation;assembly=PresentationCore'
-if ($null -eq $pieChartNode -or
-    $pieChartNode.GetAttribute('ItemsSource') -ne '{Binding ChartSlices}' -or
-    $pieChartNode.GetAttribute('AutomationProperties.Name', $automationNamespace) -ne 'Active device distribution chart') {
-    throw 'Dashboard pie chart must retain its ChartSlices binding and accessible automation name.'
+$distributionList = $dashboardXml.SelectSingleNode(
+    "//*[local-name()='ItemsControl' and @ItemsSource='{Binding ChartSlices}']")
+if ($null -eq $distributionList -or
+    $distributionList.GetAttribute('AutomationProperties.Name', $automationNamespace) -ne 'Active device distribution') {
+    throw 'Dashboard device distribution must remain a ChartSlices list with its accessible automation name.'
 }
-$pieChartHelpText = $pieChartNode.GetAttribute('AutomationProperties.HelpText', $automationNamespace)
-foreach ($requiredText in @('Hover a slice', 'category, count, and percentage', 'without requiring a pointer')) {
-    if ($pieChartHelpText -notmatch [regex]::Escape($requiredText)) {
-        throw "Dashboard pie-chart accessibility help is missing '$requiredText'."
-    }
-}
-$pieChartLegend = $pieChartNode.ParentNode.SelectSingleNode(
-    "./*[local-name()='ItemsControl' and @ItemsSource='{Binding ChartSlices}']")
-if ($null -eq $pieChartLegend -or
-    $null -eq $pieChartLegend.SelectSingleNode(".//*[local-name()='TextBlock' and @Text='{Binding DisplayText}']")) {
-    throw 'Dashboard pie chart must retain the labeled ChartSlices list as its non-pointer accessible equivalent.'
+if ($null -eq $distributionList.SelectSingleNode(".//*[local-name()='TextBlock' and @Text='{Binding Label}']") -or
+    $null -eq $distributionList.SelectSingleNode(".//*[local-name()='Run' and starts-with(@Text, '{Binding Value')]") -or
+    $null -eq $distributionList.SelectSingleNode(".//*[local-name()='ProgressBar' and starts-with(@Value, '{Binding Percentage')]")) {
+    throw 'Dashboard device distribution must show each label and count as text beside a percentage bar.'
 }
 
 $dashboardRouterTestsText = Get-Content (Join-Path $root 'tests\EquipmentTracking.Tests\DashboardSearchInputRouterTests.cs') -Raw
@@ -662,7 +657,7 @@ if ($actualTemplateHash -ne $expectedTemplateHash) {
 }
 
 $mainWindowText = Get-Content (Join-Path $root 'src\EquipmentTracking.App\MainWindow.xaml') -Raw
-foreach ($requiredText in @('Recovery', 'How to use', 'HowToUse', 'Icon="Assets/EquipmentTrackingPlatform.ico"', 'Source="Assets/EquipmentTrackingPlatform.png"')) {
+foreach ($requiredText in @('Recovery', 'How to use', 'HowToUse', 'Icon="Assets/EquipmentTrackingPlatform.ico"', 'Source="Assets/EquipmentTrackingPlatform.png"', 'Modifiers="Alt" Key="D1"', 'Modifiers="Alt" Key="D5"', 'Key="F1"')) {
     if ($mainWindowText -notmatch [regex]::Escape($requiredText)) {
         throw "Main navigation is missing '$requiredText'."
     }
