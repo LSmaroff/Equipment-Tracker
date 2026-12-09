@@ -144,7 +144,7 @@ if ($null -eq $nugetOrgSource -or $nugetOrgSource.GetAttribute('value') -ne 'htt
 
 $projectPath = Join-Path $root 'src\EquipmentTracking.App\EquipmentTracking.App.csproj'
 [xml]$project = Get-Content $projectPath -Raw
-$expectedApplicationVersion = '0.9.12-alpha.1'
+$expectedApplicationVersion = '0.9.13-alpha.1'
 $expectedVersionMatch = [regex]::Match(
     $expectedApplicationVersion,
     '^(?<msi>\d+\.\d+\.\d+)-alpha\.(?<revision>\d+)$')
@@ -561,6 +561,35 @@ foreach ($requiredText in @('IsArchived', 'CloseoutPreparedAt', 'ClosedAt', 'Arc
 }
 if ($databaseText -match "'localtime'") {
     throw "DatabaseService must not use SQLite's 'localtime' modifier; the Windows-serviced SQLite returns NULL for it. Pass the local date as a parameter."
+}
+
+# 0.9.13 field-incident safeguards (OneDrive folder move, months of silent backup failure).
+$recordLinksText = Get-Content (Join-Path $root 'src\EquipmentTracking.App\Services\DatabaseService.RecordLinks.cs') -Raw
+foreach ($requiredText in @('SignedArtifactTypes', 'ComputeFileSha256(candidate)', 'RecordPathRelinked')) {
+    if ($recordLinksText -notmatch [regex]::Escape($requiredText)) {
+        throw "Moved-record relinking must verify signed-record hashes and audit each change; missing '$requiredText'."
+    }
+}
+$backupServiceText = Get-Content (Join-Path $root 'src\EquipmentTracking.App\Services\BackupService.cs') -Raw
+if ($backupServiceText -match 'DeleteIfExists\((temporaryDatabase|verificationDatabase)\)') {
+    throw 'Temporary backup databases must be removed with DeleteDatabaseFiles so their -wal/-shm files do not accumulate.'
+}
+foreach ($requiredText in @('EnsureNoChildReparsePoint', 'CloudFileTag.IsFullyLocalCloudFile', 'AttributesToSkip = FileAttributes.ReparsePoint')) {
+    if ($backupServiceText -notmatch [regex]::Escape($requiredText)) {
+        throw "Scheduled backup must keep refusing links and junctions while accepting only fully local cloud files; missing '$requiredText'."
+    }
+}
+$appText = Get-Content (Join-Path $root 'src\EquipmentTracking.App\App.xaml.cs') -Raw
+if ($appText -notmatch '_showingUnhandledError') {
+    throw 'The unhandled-exception handler must show one message box at a time; nested boxes overflowed the stack on 2026-11-19.'
+}
+$cacServiceText = Get-Content (Join-Path $root 'src\EquipmentTracking.App\Services\CacCertificateService.cs') -Raw
+if ($cacServiceText -notmatch [regex]::Escape('PivCardReader.ReadCertificates')) {
+    throw 'CAC discovery must read certificates directly from the card; the Windows smart-card provider cache returned the same person for every card in the field.'
+}
+$mainWindowXamlText = Get-Content (Join-Path $root 'src\EquipmentTracking.App\MainWindow.xaml') -Raw
+if ($mainWindowXamlText -notmatch [regex]::Escape('{Binding HasBackupAttention')) {
+    throw 'The main window must show the persistent scheduled-backup warning.'
 }
 
 $workflowText = Get-Content (Join-Path $root 'src\EquipmentTracking.App\Services\TransactionWorkflowService.cs') -Raw

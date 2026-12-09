@@ -4,9 +4,11 @@ Start with [../AGENTS.md](../AGENTS.md), then read [PROJECT_STATUS.md](PROJECT_S
 
 ## Published baseline
 
-Current verified build: **0.9.12-alpha.1 / MSI 0.9.12**, 197 tests, published as `v0.9.12-alpha.1` (2026-10-24). UI redesign: queue-first Dashboard/Equipment status with a side panel, bar list instead of pie chart, left-hand keymap with old keys as aliases. The PieChart control and `MainWindowViewModel.PageTitle` remain in source but are unused.
+Current verified build: **0.9.13-alpha.1 / MSI 0.9.13**, 221 tests, published as `v0.9.13-alpha.1` (2026-12-09). Field-incident fixes: startup relink of moved 1297s (signed files only on SHA-256 match, audited), persistent failed-backup banner, backup temp-file cleanup, single unhandled-error box, OneDrive-tagged local files accepted by backup, new startup checks, and CAC certificates read directly from the card (PIV) instead of the Windows smart-card cache. CAC reads use `PivCardReader` first; the CSP path is a fallback and a logged cross-check. Not verified on real CAC hardware.
 
-Previous build: **0.9.11-alpha.1 / MSI 0.9.11**, 197 tests, published as `v0.9.11-alpha.1` (2026-10-20). It pins the .NET 10.0.13 runtime and app host for self-contained builds (CVE-2026-84008 / CVE-2026-70162); the NuGet audit cannot see runtime-bundled libraries, so check shipped file versions when runtime advisories appear.
+Previous build: **0.9.12-alpha.1 / MSI 0.9.12**, 197 tests, published as `v0.9.12-alpha.1` (2026-10-24). UI redesign: queue-first Dashboard/Equipment status with a side panel, bar list instead of pie chart, left-hand keymap with old keys as aliases. The PieChart control and `MainWindowViewModel.PageTitle` remain in source but are unused.
+
+Earlier build: **0.9.11-alpha.1 / MSI 0.9.11**, 197 tests, published as `v0.9.11-alpha.1` (2026-10-20). It pins the .NET 10.0.13 runtime and app host for self-contained builds (CVE-2026-84008 / CVE-2026-70162); the NuGet audit cannot see runtime-bundled libraries, so check shipped file versions when runtime advisories appear.
 
 Published release: **0.9.10-alpha.1 / MSI 0.9.10**, 194 tests, published as `v0.9.10-alpha.1` (2026-10-12); age labels shown to users are day ranges only (the user asked not to name the colours).
 

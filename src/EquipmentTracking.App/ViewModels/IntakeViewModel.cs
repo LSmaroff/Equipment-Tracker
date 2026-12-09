@@ -522,7 +522,7 @@ public sealed class IntakeViewModel : ObservableObject
         return false;
     }
 
-    private Task RefreshCacAsync()
+    private async Task RefreshCacAsync()
     {
         try
         {
@@ -536,9 +536,23 @@ public sealed class IntakeViewModel : ObservableObject
 
             SelectedCacCertificate = CacCertificates.FirstOrDefault();
 
-            WorkflowStatus = CacCertificates.Count == 0
-                ? "No usable smart-card certificate was found. Confirm the CAC is inserted."
-                : $"Found {CacCertificates.Count} certificate candidate(s). Verify the selected customer name.";
+            var latestSubject = string.Empty;
+            if (SelectedCacCertificate is not null)
+            {
+                try
+                {
+                    latestSubject = await _database.GetLatestIntakeCertificateSubjectAsync();
+                }
+                catch (Exception ex)
+                {
+                    _logger.Warning($"Could not compare the CAC with the previous intake: {ex.Message}");
+                }
+            }
+
+            WorkflowStatus = DescribeCacRefresh(
+                CacCertificates.Count,
+                SelectedCacCertificate,
+                latestSubject);
 
             _status.Message = WorkflowStatus;
         }
@@ -550,8 +564,39 @@ public sealed class IntakeViewModel : ObservableObject
         {
             IsBusy = false;
         }
+    }
 
-        return Task.CompletedTask;
+    /// <summary>
+    /// Builds the status text after a CAC refresh. Warns when the selected card belongs to
+    /// the customer on the most recent 1297, which usually means the previous customer's
+    /// card (or the technician's) is still inserted.
+    /// </summary>
+    public static string DescribeCacRefresh(
+        int candidateCount,
+        CacCertificateCandidate? selected,
+        string latestIntakeCertificateSubject)
+    {
+        if (candidateCount == 0 || selected is null)
+        {
+            return "No usable smart-card certificate was found. Confirm the CAC is inserted.";
+        }
+
+        var where = string.IsNullOrWhiteSpace(selected.ReaderName)
+            ? string.Empty
+            : $" in {selected.ReaderName}";
+        if (!string.IsNullOrWhiteSpace(latestIntakeCertificateSubject) &&
+            string.Equals(
+                selected.Subject.Trim(),
+                latestIntakeCertificateSubject.Trim(),
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return $"Check the card: the CAC{where} belongs to the customer on the previous 1297. " +
+                   "If this is a different customer, remove the other card, insert theirs, and select Refresh CAC.";
+        }
+
+        return candidateCount == 1
+            ? $"Read 1 CAC{where}. Verify the customer name before continuing."
+            : $"Found {candidateCount} CACs. Select the customer's card and verify the name before continuing.";
     }
 
     private void RemoveSelectedDevice()

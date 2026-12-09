@@ -4,7 +4,9 @@ This is the living development handoff for the files currently in this folder. U
 
 ## Current snapshot
 
-The current verified build is **0.9.12-alpha.1 / MSI 0.9.12**, schema 6; 197 tests passed on 2026-10-24 (evidence: `artifacts/validation/release-0.9.12-gate.log`). It is the UI redesign (XAML/styles/palettes only; see CHANGELOG). Publication authorized by the user on 2026-10-24 as GitHub pre-release `v0.9.12-alpha.1`.
+The current verified build is **0.9.13-alpha.1 / MSI 0.9.13**, schema 6; 221 tests passed on 2026-12-09 (evidence: `artifacts/validation/release-0.9.13-gate.log`). It contains the field-incident fixes: startup relink of moved 1297s (signed files only on SHA-256 match, audited), persistent failed-backup banner, backup temp-file cleanup, single unhandled-error box, OneDrive-tagged local files accepted by backup, new startup checks, and CAC certificates read directly from the card (PIV) instead of the Windows smart-card cache (see CHANGELOG and `docs/RELEASE-0.9.13.md`). Publication authorized by the user on 2026-12-09 as GitHub pre-release `v0.9.13-alpha.1`. The direct CAC read is unit-tested with simulated cards only.
+
+The prior build is **0.9.12-alpha.1 / MSI 0.9.12**, schema 6; 197 tests passed on 2026-10-24 (evidence: `artifacts/validation/release-0.9.12-gate.log`). It is the UI redesign (XAML/styles/palettes only; see CHANGELOG). Publication authorized by the user on 2026-10-24 as GitHub pre-release `v0.9.12-alpha.1`.
 
 The previous build is **0.9.11-alpha.1 / MSI 0.9.11**, schema 6; 197 tests passed on 2026-10-20 (evidence: `artifacts/validation/release-0.9.11-gate.log`). Publication authorized by the user on 2026-10-20 as GitHub pre-release `v0.9.11-alpha.1`.
 

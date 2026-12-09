@@ -246,6 +246,9 @@ public sealed class DashboardLiveSearchTests
         Assert.True(reloaded.Current.DashboardChartCollapsed);
         Assert.True(fixture.CreateViewModel().IsChartCollapsed);
 
+        // Settings.Current changes just before the save returns; the command
+        // ignores a second click until its first run has finished.
+        await WaitUntilAsync(() => viewModel.ToggleChartCommand.CanExecute(null));
         viewModel.ToggleChartCommand.Execute(null);
         await WaitUntilAsync(() => !fixture.Settings.Current.DashboardChartCollapsed);
         Assert.False(viewModel.IsChartCollapsed);

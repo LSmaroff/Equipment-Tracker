@@ -28,6 +28,7 @@
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="32" />
         </Grid.RowDefinitions>
 
@@ -234,8 +235,48 @@
                         Margin="{StaticResource PageContentMargin}"
                         Focusable="False" />
 
-        <!-- Global, non-blocking operation status -->
+        <!-- Persistent scheduled-backup warning: stays until a backup succeeds. -->
         <Border Grid.Row="1"
+                Grid.ColumnSpan="2"
+                Background="{DynamicResource DangerSurfaceBrush}"
+                BorderBrush="{DynamicResource DangerBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="14,8"
+                Visibility="{Binding HasBackupAttention, Converter={StaticResource BooleanToVisibilityConverter}}"
+                automation:AutomationProperties.Name="Scheduled backup warning">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="&#xE7BA;"
+                           FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                           Foreground="{DynamicResource DangerBrush}"
+                           Margin="0,0,10,0"
+                           VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1"
+                           x:Name="BackupAttentionText"
+                           Text="{Binding BackupAttentionMessage}"
+                           ToolTip="{Binding BackupAttentionMessage}"
+                           Foreground="{DynamicResource TextPrimaryBrush}"
+                           TextWrapping="Wrap"
+                           MaxHeight="40"
+                           TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center"
+                           automation:AutomationProperties.LiveSetting="Assertive" />
+                <Button Grid.Column="2"
+                        Margin="12,0,0,0"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Command="{Binding NavigateCommand}"
+                        CommandParameter="Settings"
+                        Content="Open Settings"
+                        automation:AutomationProperties.Name="Open backup settings" />
+            </Grid>
+        </Border>
+
+        <!-- Global, non-blocking operation status -->
+        <Border Grid.Row="2"
                 Grid.ColumnSpan="2"
                 Background="{DynamicResource SurfaceBrush}"
                 BorderBrush="{DynamicResource BorderNeutralBrush}"

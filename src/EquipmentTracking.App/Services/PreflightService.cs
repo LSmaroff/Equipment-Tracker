@@ -135,6 +135,8 @@ public sealed class PreflightService
             completedFolder,
             isBlocking: false));
         checks.Add(CheckScheduledBackupLocation(completedFolder));
+        checks.Add(CheckRecordFiles());
+        checks.Add(CheckRecordsOutsideCloudSync(completedFolder));
 
         var excelPath = _settings.ResolvePath(_settings.Current.ExcelExportPath);
         var excelDirectory = Path.GetDirectoryName(excelPath) ?? string.Empty;
@@ -155,6 +157,10 @@ public sealed class PreflightService
         _logger.Information(
             $"Startup preflight completed: {LastReport.PassedCount} passed, " +
             $"{LastReport.WarningCount} warning(s), {LastReport.FailedCount} failed.");
+        foreach (var check in checks.Where(item => item.Status != PreflightStatus.Passed))
+        {
+            _logger.Warning($"Preflight {check.StatusText.ToLowerInvariant()}: {check.Name}: {check.Message}");
+        }
         return LastReport;
     }
 
@@ -297,6 +303,94 @@ public sealed class PreflightService
                 Message = ex.Message
             };
         }
+    }
+
+    private PreflightCheckResult CheckRecordFiles()
+    {
+        const string name = "1297 record files";
+        var result = _database.LastRecordLinkResult;
+        if (result is null)
+        {
+            return new PreflightCheckResult
+            {
+                Name = name,
+                Status = PreflightStatus.Warning,
+                Message = "The locations of 1297 files were not checked at startup. See the application log."
+            };
+        }
+
+        var relinked = result.RelinkedPathCount > 0
+            ? $" {result.RelinkedPathCount} moved file path(s) were relinked to the current records folder."
+            : string.Empty;
+        if (result.MissingRecordPaths.Count == 0)
+        {
+            return new PreflightCheckResult
+            {
+                Name = name,
+                Status = PreflightStatus.Passed,
+                Message = "Every 1297 PDF and signed record referenced by the database was found." + relinked
+            };
+        }
+
+        return new PreflightCheckResult
+        {
+            Name = name,
+            Status = PreflightStatus.Warning,
+            Message = $"{result.MissingRecordPaths.Count} 1297 file(s) referenced by the database are missing, " +
+                      "so scheduled backups cannot complete until they are restored. " +
+                      $"First missing: {result.MissingRecordPaths[0]}.{relinked}"
+        };
+    }
+
+    /// <summary>
+    /// Warns when Windows has redirected Documents (for example OneDrive Known
+    /// Folder Move) or the records folder is inside a cloud-synced folder. A
+    /// silent Documents redirection moved every 1297 on a fielded laptop.
+    /// </summary>
+    private static PreflightCheckResult CheckRecordsOutsideCloudSync(string completedFolder)
+    {
+        const string name = "Records outside cloud sync";
+        var problems = new List<string>();
+        var cloudRoots = new[] { "OneDrive", "OneDriveConsumer", "OneDriveCommercial" }
+            .Select(Environment.GetEnvironmentVariable)
+            .Where(value => !string.IsNullOrWhiteSpace(value) && Path.IsPathFullyQualified(value!))
+            .Select(value => Path.TrimEndingDirectorySeparator(Path.GetFullPath(value!)))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        if (cloudRoots.Any(root => PathsOverlap(root, completedFolder)))
+        {
+            problems.Add($"The 1297 records folder is inside a cloud-synced folder: {completedFolder}");
+        }
+
+        var profileDocuments = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            "Documents");
+        var documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        if (!string.IsNullOrWhiteSpace(documents) &&
+            !string.Equals(
+                Path.TrimEndingDirectorySeparator(Path.GetFullPath(documents)),
+                Path.TrimEndingDirectorySeparator(Path.GetFullPath(profileDocuments)),
+                StringComparison.OrdinalIgnoreCase))
+        {
+            problems.Add(
+                $"Windows Documents is redirected to {documents}. If OneDrive folder backup moved it, " +
+                "existing 1297s may have moved with it; turn off OneDrive backup for Documents.");
+        }
+
+        return problems.Count == 0
+            ? new PreflightCheckResult
+            {
+                Name = name,
+                Status = PreflightStatus.Passed,
+                Message = "The records folder is not in OneDrive and Documents is not redirected."
+            }
+            : new PreflightCheckResult
+            {
+                Name = name,
+                Status = PreflightStatus.Warning,
+                Message = string.Join(" ", problems)
+            };
     }
 
     private PreflightCheckResult CheckScheduledBackupLocation(string completedFolder)

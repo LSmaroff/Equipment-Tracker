@@ -1,4 +1,18 @@
-# Validation report — 0.9.12-alpha.1
+# Validation report — 0.9.13-alpha.1
+
+## Windows release gate verified for 0.9.13 — 2026-12-09
+
+The canonical release gate passed with exit code 0: 221 tests passed, 0 failed, 0 skipped; validation, both dependency audits, offline-runtime review, both publish modes, and MSI creation passed. Full output: `artifacts/validation/release-0.9.13-gate.log`.
+
+Application `0.9.13-alpha.1`, file/assembly `0.9.13.1` / `0.9.13.0`, MSI `0.9.13`, schema 6. Manifest created `2026-12-09T14:59:28.3688205-07:00`, `UNSIGNED SYNTHETIC-DATA PILOT ONLY`.
+
+- EXE: 70,422,123 bytes; SHA-256 `3590e9555e616564a348801d274b72a03a7904aa45baef50d0dcdb6db6df64cc`.
+- MSI: 58,314,406 bytes; SHA-256 `65e8077465380b979fe0c76ea5ae3089b2a19b0bb3b5a540231f600e16276311`.
+- Manifest: SHA-256 `c26b27a4dc6fceacf1822526aa01aeeb765e209b4bb81bfacd4e7e5e8122e1f0`.
+
+New tests reproduce each field incident with synthetic data (moved records, failed scheduled backup, leftover sidecars, cloud reparse tags, backup banner render, and simulated PIV cards for the CAC read). Not verified: a physical CAC/reader, the packaged app on the fielded laptop, and the startup relink against real records.
+
+Publication authorized by the user on 2026-12-09 as GitHub pre-release `v0.9.13-alpha.1`.
 
 ## Windows release gate verified for 0.9.12 — 2026-10-24
 

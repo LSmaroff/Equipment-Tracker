@@ -19,6 +19,7 @@ public sealed class MainWindowViewModel : ObservableObject
     private readonly ThemeService _themeService;
     private readonly StatusService _status;
     private readonly FileLogger _logger;
+    private readonly ScheduledBackupService? _scheduledBackups;
 
     private object _currentViewModel;
     private string _pageTitle = "Dashboard";
@@ -37,7 +38,8 @@ public sealed class MainWindowViewModel : ObservableObject
         ThemeService themeService,
         StatusService status,
         FileLogger logger,
-        int pendingRecoveryCount)
+        int pendingRecoveryCount,
+        ScheduledBackupService? scheduledBackups = null)
     {
         _dashboard = dashboard;
         _intake = intake;
@@ -50,6 +52,7 @@ public sealed class MainWindowViewModel : ObservableObject
         _themeService = themeService;
         _status = status;
         _logger = logger;
+        _scheduledBackups = scheduledBackups;
         _currentViewModel = pendingRecoveryCount > 0 ? recovery : dashboard;
         _pageTitle = pendingRecoveryCount > 0 ? "Recovery" : "Dashboard";
         _currentSection = pendingRecoveryCount > 0 ? "Recovery" : "Dashboard";
@@ -59,6 +62,10 @@ public sealed class MainWindowViewModel : ObservableObject
         ExportExcelCommand = new AsyncRelayCommand(ExportExcelAsync);
 
         _status.PropertyChanged += StatusOnPropertyChanged;
+        if (_scheduledBackups is not null)
+        {
+            _scheduledBackups.StatusChanged += ScheduledBackupsOnStatusChanged;
+        }
         if (pendingRecoveryCount > 0)
         {
             _ = _recovery.RefreshAsync();
@@ -127,6 +134,10 @@ public sealed class MainWindowViewModel : ObservableObject
 
     public string StatusMessage => _status.Message;
 
+    public string BackupAttentionMessage => _scheduledBackups?.AttentionMessage ?? string.Empty;
+
+    public bool HasBackupAttention => BackupAttentionMessage.Length > 0;
+
     public string AppVersion
     {
         get
@@ -137,7 +148,7 @@ public sealed class MainWindowViewModel : ObservableObject
                 .InformationalVersion;
 
             return string.IsNullOrWhiteSpace(informationalVersion)
-                ? assembly.GetName().Version?.ToString(3) ?? "0.9.12-alpha.1"
+                ? assembly.GetName().Version?.ToString(3) ?? "0.9.13-alpha.1"
                 : informationalVersion.Split('+')[0];
         }
     }
@@ -230,6 +241,24 @@ public sealed class MainWindowViewModel : ObservableObject
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }
+    }
+
+    private void ScheduledBackupsOnStatusChanged(object? sender, EventArgs e)
+    {
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is null || dispatcher.CheckAccess())
+        {
+            RaiseBackupAttentionChanged();
+            return;
+        }
+
+        dispatcher.BeginInvoke(new Action(RaiseBackupAttentionChanged));
+    }
+
+    private void RaiseBackupAttentionChanged()
+    {
+        OnPropertyChanged(nameof(BackupAttentionMessage));
+        OnPropertyChanged(nameof(HasBackupAttention));
     }
 
     private void StatusOnPropertyChanged(object? sender, PropertyChangedEventArgs e)

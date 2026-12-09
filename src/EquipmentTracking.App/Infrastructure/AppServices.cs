@@ -109,6 +109,14 @@ public sealed class AppServices : IDisposable
         Logger.ConfigureRetention(Settings.Current.LogRetentionDays);
         Theme.Apply(Settings.Current.Theme);
         await Database.InitializeAsync(Settings.Current.CreateAutomaticPreMigrationBackups);
+        try
+        {
+            await Database.RelinkMovedRecordPathsAsync(Settings.ResolvePath(Settings.Current.CompletedPdfFolder));
+        }
+        catch (Exception ex)
+        {
+            Logger.Error("Checking 1297 file locations did not complete.", ex);
+        }
         Maintenance.Run(Settings.Current);
         StartupPreflightReport = await Preflight.RunAsync();
         ScheduledBackups.Start();
@@ -188,7 +196,8 @@ public sealed class AppServices : IDisposable
             Theme,
             Status,
             Logger,
-            PendingRecoveryCount);
+            PendingRecoveryCount,
+            ScheduledBackups);
     }
 
     public void Dispose()

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.9.13-alpha.1 (field-incident fixes)
+
+MSI version 0.9.13 (upgrades 0.9.12 and earlier); schema remains 6; 221 tests. Found on a fielded laptop where OneDrive silently moved Documents and scheduled backups had failed unnoticed since August.
+
+### Fixed
+- **1297s "could not be found" after the records folder moved.** At startup the app now relinks any 1297 whose saved path is missing to the same place under the current records folder. Signed records (original intake, final closeout, pickup receipt) are relinked only when their SHA-256 matches the value recorded when they were saved; every relink is written to the audit log.
+- **Scheduled backup failures were invisible.** While the latest scheduled backup has failed, a red warning stays above the status bar with the last successful backup and the reason, until a backup succeeds.
+- **Temporary database files piled up.** Each failed backup attempt left a `-wal`/`-shm` pair beside its temporary database copy (about 21,000 files on the laptop). They are now removed with the copy, and startup deletes old leftovers from earlier versions.
+- **Crash after a Windows font error.** A layout error opened an error box, which re-ran layout, which opened another box, until the app ran out of stack. Only one error box is shown at a time; repeats are logged.
+- **Every customer's CAC read as the same person.** New intake listed one certificate (the same person) no matter whose card was inserted. CAC discovery now reads the certificates directly from the card with standard PIV commands instead of trusting the Windows smart-card provider's cached copy, which is used only when the card cannot be read directly. A mismatch between the two is logged. If the card read belongs to the customer on the previous 1297, the status line asks you to check the card.
+- **Files moved back from OneDrive blocked backup.** Files that keep OneDrive's cloud marker after Documents backup is turned off are accepted when their contents are fully local. Links, junctions, and online-only files are still refused.
+
+### Added
+- Startup checks for missing 1297 files and for Documents being redirected into OneDrive (or the records folder being inside OneDrive). The log now names every startup check that warned or failed, not just how many.
+
 ## 0.9.12-alpha.1 (UI redesign)
 
 MSI version 0.9.12 (upgrades 0.9.11 and earlier); schema remains 6; 197 tests. No data, settings-format, PDF, or signature-handling changes.

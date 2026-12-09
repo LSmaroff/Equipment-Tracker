@@ -211,7 +211,7 @@ public sealed class BackupService
         }
         finally
         {
-            DeleteIfExists(temporaryDatabase);
+            DeleteDatabaseFiles(temporaryDatabase);
             DeleteIfExists(temporaryZip);
         }
     }
@@ -315,7 +315,7 @@ public sealed class BackupService
         }
         finally
         {
-            DeleteIfExists(verificationDatabase);
+            DeleteDatabaseFiles(verificationDatabase);
         }
     }
 
@@ -569,16 +569,7 @@ public sealed class BackupService
                 ? await ComputeSha256Async(_paths.SettingsPath, cancellationToken)
                 : string.Empty;
 
-            var enumerationOptions = new EnumerationOptions
-            {
-                RecurseSubdirectories = true,
-                IgnoreInaccessible = false,
-                ReturnSpecialDirectories = false,
-                MatchCasing = MatchCasing.CaseInsensitive,
-                AttributesToSkip = FileAttributes.ReparsePoint
-            };
-            var candidateFiles = Directory
-                .EnumerateFiles(recordsRoot, "*.pdf", enumerationOptions)
+            var candidateFiles = EnumerateRecordPdfs(recordsRoot)
                 .Select(path => new SourceRecordFile(
                     path,
                     NormalizeRelativePath(recordsRoot, path),
@@ -713,7 +704,7 @@ public sealed class BackupService
         }
         finally
         {
-            DeleteIfExists(temporaryDatabase);
+            DeleteDatabaseFiles(temporaryDatabase);
             DeleteIfExists(temporaryZip);
         }
     }
@@ -1277,15 +1268,62 @@ public sealed class BackupService
         return protectedRelativePaths;
     }
 
+    /// <summary>
+    /// Lists every PDF under the records root without following directory
+    /// reparse points (links, junctions). A file reparse point is included only
+    /// when it is a cloud file whose contents are fully local; links are skipped.
+    /// </summary>
+    internal static IEnumerable<string> EnumerateRecordPdfs(string recordsRoot)
+    {
+        var fileOptions = new EnumerationOptions
+        {
+            RecurseSubdirectories = false,
+            IgnoreInaccessible = false,
+            ReturnSpecialDirectories = false,
+            MatchCasing = MatchCasing.CaseInsensitive,
+            AttributesToSkip = 0
+        };
+        var directoryOptions = new EnumerationOptions
+        {
+            RecurseSubdirectories = false,
+            IgnoreInaccessible = false,
+            ReturnSpecialDirectories = false,
+            AttributesToSkip = FileAttributes.ReparsePoint
+        };
+
+        var pending = new Stack<string>();
+        pending.Push(Path.GetFullPath(recordsRoot));
+        while (pending.Count > 0)
+        {
+            var directory = pending.Pop();
+            foreach (var file in Directory.EnumerateFiles(directory, "*.pdf", fileOptions))
+            {
+                if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) == 0 ||
+                    CloudFileTag.IsFullyLocalCloudFile(file))
+                {
+                    yield return file;
+                }
+            }
+
+            foreach (var child in Directory.EnumerateDirectories(directory, "*", directoryOptions))
+            {
+                pending.Push(child);
+            }
+        }
+    }
+
     private static void EnsureNoChildReparsePoint(string root, string relativePath)
     {
         var current = Path.GetFullPath(root);
-        foreach (var segment in relativePath.Split(
-                     new[] { '/', '\\' },
-                     StringSplitOptions.RemoveEmptyEntries))
+        var segments = relativePath.Split(
+            new[] { '/', '\\' },
+            StringSplitOptions.RemoveEmptyEntries);
+        for (var index = 0; index < segments.Length; index++)
         {
-            current = Path.Combine(current, segment);
-            if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
+            current = Path.Combine(current, segments[index]);
+            var isRecordFile = index == segments.Length - 1;
+            if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0 &&
+                !(isRecordFile && CloudFileTag.IsFullyLocalCloudFile(current)))
             {
                 throw new InvalidDataException(
                     $"An official 1297 record crosses a reparse point that scheduled backup will not follow: {current}");
@@ -1787,6 +1825,19 @@ public sealed class BackupService
         {
             File.Copy(source, destination, overwrite: true);
         }
+    }
+
+    /// <summary>
+    /// Removes a temporary SQLite copy together with the -wal/-shm/-journal
+    /// files SQLite creates beside it (a read-only connection cannot remove
+    /// them itself, so they used to accumulate after every backup attempt).
+    /// </summary>
+    internal static void DeleteDatabaseFiles(string databasePath)
+    {
+        DeleteIfExists(databasePath);
+        DeleteIfExists(databasePath + "-wal");
+        DeleteIfExists(databasePath + "-shm");
+        DeleteIfExists(databasePath + "-journal");
     }
 
     private static void DeleteIfExists(string path)

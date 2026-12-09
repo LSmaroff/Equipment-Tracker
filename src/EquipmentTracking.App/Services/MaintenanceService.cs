@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.RegularExpressions;
 using EquipmentTracking.App.Infrastructure;
 using EquipmentTracking.App.Models;
 
@@ -29,6 +30,7 @@ public sealed class MaintenanceService
         try
         {
             CleanupTemporaryFiles(settings.TemporaryFileRetentionDays);
+            CleanupOrphanedDatabaseSidecars(settings);
             _journals.CleanupCompleted(settings.CompletedWorkflowRetentionDays);
             _backups.ApplyRetention(settings.BackupRetentionCount);
         }
@@ -57,6 +59,72 @@ public sealed class MaintenanceService
         CleanupFiles(_paths.BackupDirectory, ".*.tmp", cutoff);
         CleanupFiles(_paths.BackupDirectory, ".*.db", cutoff);
         CleanupRestoreStagingDirectories(cutoff);
+    }
+
+    private static readonly Regex TemporaryDatabaseSidecar = new(
+        @"^\.(backup-verify-)?[0-9a-f]{32}\.db-(wal|shm|journal)$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// Deletes -wal/-shm/-journal files left beside temporary backup and
+    /// verification database copies by versions before 0.9.13. Only files named
+    /// like those GUID temporaries, whose database copy is already gone and
+    /// that are older than <paramref name="cutoffUtc"/>, are removed; the
+    /// application's own database and its sidecars never match.
+    /// </summary>
+    public static int CleanupOrphanedDatabaseSidecars(string directory, DateTime cutoffUtc)
+    {
+        if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory))
+        {
+            return 0;
+        }
+
+        var removed = 0;
+        foreach (var file in Directory.EnumerateFiles(directory, ".*.db-*", SearchOption.TopDirectoryOnly))
+        {
+            try
+            {
+                var name = Path.GetFileName(file);
+                if (!TemporaryDatabaseSidecar.IsMatch(name))
+                {
+                    continue;
+                }
+
+                var database = file[..file.LastIndexOf('-')];
+                if (File.Exists(database) || File.GetLastWriteTimeUtc(file) >= cutoffUtc)
+                {
+                    continue;
+                }
+
+                File.Delete(file);
+                removed++;
+            }
+            catch
+            {
+                // Best effort.
+            }
+        }
+
+        return removed;
+    }
+
+    private void CleanupOrphanedDatabaseSidecars(AppSettings settings)
+    {
+        var cutoff = DateTime.UtcNow.AddHours(-1);
+        var directories = new List<string> { _paths.BaseDataDirectory, _paths.BackupDirectory };
+        var scheduledFolder = Environment.ExpandEnvironmentVariables(settings.ScheduledBackupFolder?.Trim() ?? string.Empty);
+        if (Path.IsPathFullyQualified(scheduledFolder))
+        {
+            directories.Add(Path.GetFullPath(scheduledFolder));
+        }
+
+        var removed = directories
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Sum(directory => CleanupOrphanedDatabaseSidecars(directory, cutoff));
+        if (removed > 0)
+        {
+            _logger.Information($"Removed {removed} leftover temporary database file(s) from earlier backup attempts.");
+        }
     }
 
     private void CleanupRestoreStagingDirectories(DateTime cutoff)

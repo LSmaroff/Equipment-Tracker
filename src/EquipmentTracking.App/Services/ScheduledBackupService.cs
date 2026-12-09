@@ -86,6 +86,34 @@ public sealed class ScheduledBackupService : IDisposable
         }
     }
 
+    /// <summary>
+    /// A short, always-visible warning while the most recent scheduled backup
+    /// attempt failed; empty when backups are disabled or the last attempt
+    /// succeeded. Before 0.9.13 a failure only reached a transient status-bar
+    /// line, so backups could fail unnoticed for months.
+    /// </summary>
+    public string AttentionMessage => BuildAttentionMessage(
+        _settings.Current.ScheduledBackupsEnabled,
+        _state);
+
+    public static string BuildAttentionMessage(bool enabled, BackupScheduleState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (!enabled ||
+            !state.LastFailureAt.HasValue ||
+            (state.LastSuccessfulBackupAt.HasValue &&
+             state.LastSuccessfulBackupAt >= state.LastFailureAt))
+        {
+            return string.Empty;
+        }
+
+        var lastSuccess = state.LastSuccessfulBackupAt.HasValue
+            ? $"Last successful backup: {state.LastSuccessfulBackupAt.Value.LocalDateTime:g}."
+            : "No scheduled backup has completed yet.";
+        return $"Scheduled backup is failing. {lastSuccess} " +
+               $"Reason: {state.LastFailure} See Settings > Backups.";
+    }
+
     public void Start()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);

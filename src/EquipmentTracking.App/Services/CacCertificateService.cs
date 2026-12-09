@@ -20,6 +20,10 @@ public sealed class CacCertificateService
     private const int ScardSuccess = 0;
     private const int ScardErrorNoReadersAvailable = unchecked((int)0x8010002E);
     private const string BaseSmartCardProvider = "Microsoft Base Smart Card Crypto Provider";
+    private const uint ScardShareShared = 2;
+    private const uint ScardProtocolT0 = 1;
+    private const uint ScardProtocolT1 = 2;
+    private const uint ScardLeaveCard = 0;
 
     private readonly CertificateNameParser _nameParser;
     private readonly FileLogger _logger;
@@ -52,7 +56,7 @@ public sealed class CacCertificateService
                 }
 
                 CacCertificateCandidate? bestCandidate = null;
-                foreach (var certificate in GetCertificatesFromInsertedCard(readerName))
+                foreach (var certificate in ReadCardCertificates(context, readerName))
                 {
                     using (certificate)
                     {
@@ -200,6 +204,129 @@ public sealed class CacCertificateService
         return (states[0].EventState & ScardStatePresent) != 0;
     }
 
+    /// <summary>
+    /// Prefers certificates read directly from the card. The Windows smart-card provider
+    /// serves certificates from a cache that can hand back a previously read card's
+    /// certificates for a newly inserted card, so it is used only when the card cannot be
+    /// read directly, and any disagreement is logged.
+    /// </summary>
+    private List<X509Certificate2> ReadCardCertificates(IntPtr context, string readerName)
+    {
+        var direct = ReadPivCertificates(context, readerName, out var pivFailure);
+        var provider = GetCertificatesFromInsertedCard(readerName);
+
+        if (direct.Count == 0)
+        {
+            _logger.Information(
+                $"CAC read for reader '{readerName}' used the Windows smart-card provider " +
+                $"({provider.Count} certificate(s)); direct card read unavailable: {pivFailure}");
+            return provider;
+        }
+
+        var directThumbprints = direct
+            .Select(certificate => certificate.Thumbprint)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (provider.Count > 0 &&
+            !provider.Any(certificate => directThumbprints.Contains(certificate.Thumbprint)))
+        {
+            _logger.Warning(
+                $"The Windows smart-card provider returned certificate(s) for reader '{readerName}' " +
+                "that are not on the inserted card (stale smart-card cache). " +
+                $"Provider {ShortThumbprints(provider)}; card {ShortThumbprints(direct)}. " +
+                "Using the certificates read directly from the card.");
+        }
+        else
+        {
+            _logger.Information(
+                $"CAC read for reader '{readerName}' used the card directly " +
+                $"({direct.Count} certificate(s): {ShortThumbprints(direct)}).");
+        }
+
+        foreach (var certificate in provider)
+        {
+            certificate.Dispose();
+        }
+
+        return direct;
+    }
+
+    private static string ShortThumbprints(IEnumerable<X509Certificate2> certificates)
+    {
+        return string.Join(
+            ",",
+            certificates.Select(certificate =>
+                (certificate.Thumbprint ?? string.Empty) is { Length: > 8 } thumbprint
+                    ? thumbprint[^8..]
+                    : certificate.Thumbprint ?? string.Empty));
+    }
+
+    private static List<X509Certificate2> ReadPivCertificates(
+        IntPtr context,
+        string readerName,
+        out string failure)
+    {
+        var certificates = new List<X509Certificate2>();
+        var connectResult = SCardConnect(
+            context,
+            readerName,
+            ScardShareShared,
+            ScardProtocolT0 | ScardProtocolT1,
+            out var card,
+            out var activeProtocol);
+        if (connectResult != ScardSuccess)
+        {
+            failure = "connect error 0x" + connectResult.ToString("X8", CultureInfo.InvariantCulture);
+            return certificates;
+        }
+
+        var inTransaction = false;
+        try
+        {
+            inTransaction = SCardBeginTransaction(card) == ScardSuccess;
+            var sendPci = new ScardIoRequest { Protocol = activeProtocol, PciLength = 8 };
+            var receiveBuffer = new byte[4096];
+
+            byte[] Transmit(byte[] apdu)
+            {
+                var receiveLength = receiveBuffer.Length;
+                var result = SCardTransmit(
+                    card,
+                    ref sendPci,
+                    apdu,
+                    apdu.Length,
+                    IntPtr.Zero,
+                    receiveBuffer,
+                    ref receiveLength);
+                return result == ScardSuccess && receiveLength >= 2
+                    ? receiveBuffer.AsSpan(0, receiveLength).ToArray()
+                    : [];
+            }
+
+            foreach (var raw in PivCardReader.ReadCertificates(Transmit, out failure))
+            {
+                try
+                {
+                    certificates.Add(X509CertificateLoader.LoadCertificate(raw));
+                }
+                catch (CryptographicException ex)
+                {
+                    failure = "certificate decode failed: " + ex.Message;
+                }
+            }
+        }
+        finally
+        {
+            if (inTransaction)
+            {
+                _ = SCardEndTransaction(card, ScardLeaveCard);
+            }
+
+            _ = SCardDisconnect(card, ScardLeaveCard);
+        }
+
+        return certificates;
+    }
+
     private static List<X509Certificate2> GetCertificatesFromInsertedCard(string readerName)
     {
         IntPtr provider = IntPtr.Zero;
@@ -333,6 +460,41 @@ public sealed class CacCertificateService
         uint timeout,
         [In, Out] ScardReaderState[] states,
         uint readerCount);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ScardIoRequest
+    {
+        public uint Protocol;
+        public uint PciLength;
+    }
+
+    [DllImport("winscard.dll", CharSet = CharSet.Unicode, EntryPoint = "SCardConnectW")]
+    private static extern int SCardConnect(
+        IntPtr context,
+        string readerName,
+        uint shareMode,
+        uint preferredProtocols,
+        out IntPtr card,
+        out uint activeProtocol);
+
+    [DllImport("winscard.dll")]
+    private static extern int SCardDisconnect(IntPtr card, uint disposition);
+
+    [DllImport("winscard.dll")]
+    private static extern int SCardBeginTransaction(IntPtr card);
+
+    [DllImport("winscard.dll")]
+    private static extern int SCardEndTransaction(IntPtr card, uint disposition);
+
+    [DllImport("winscard.dll")]
+    private static extern int SCardTransmit(
+        IntPtr card,
+        ref ScardIoRequest sendPci,
+        byte[] sendBuffer,
+        int sendLength,
+        IntPtr receivePci,
+        [Out] byte[] receiveBuffer,
+        ref int receiveLength);
 
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "CryptAcquireContextW")]
     [return: MarshalAs(UnmanagedType.Bool)]

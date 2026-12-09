@@ -7,7 +7,7 @@ using Microsoft.Data.Sqlite;
 
 namespace EquipmentTracking.App.Services;
 
-public sealed class DatabaseService : IDeviceRecognitionDataSource
+public sealed partial class DatabaseService : IDeviceRecognitionDataSource
 {
     public const int CurrentSchemaVersion = 6;
     public const string SignedPartialPickupArtifactType = "SignedPartialPickup";
@@ -998,6 +998,21 @@ public sealed class DatabaseService : IDeviceRecognitionDataSource
             });
         }
         return results;
+    }
+
+    /// <summary>
+    /// Returns the certificate subject recorded for the most recently created 1297, or an
+    /// empty string. Used to warn when the CAC read for a new intake matches the last one.
+    /// </summary>
+    public async Task<string> GetLatestIntakeCertificateSubjectAsync(
+        CancellationToken cancellationToken = default)
+    {
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText =
+            "SELECT CertificateSubject FROM Transactions ORDER BY CreatedAt DESC, Id DESC LIMIT 1;";
+        var value = await command.ExecuteScalarAsync(cancellationToken);
+        return value as string ?? string.Empty;
     }
 
     public async Task<string?> ResolveModelNameAsync(

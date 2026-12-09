@@ -95,17 +95,48 @@ public partial class App : Application, IDisposable
         object sender,
         DispatcherUnhandledExceptionEventArgs e)
     {
-        _services?.Logger.Error("Unhandled UI exception.", e.Exception);
-
-        MessageBox.Show(
-            $"An unexpected error occurred.\n\n{e.Exception.Message}\n\n" +
-            "The error was recorded in the application log. Check Recovery before repeating an interrupted transaction.",
-            "Equipment Tracking Platform",
-            MessageBoxButton.OK,
-            MessageBoxImage.Error);
-
         e.Handled = true;
+
+        // The message box runs a nested dispatcher loop. If the failure happens
+        // during layout or rendering, that loop re-raises it and a new box opens
+        // inside the previous one until the stack overflows (seen on 2026-11-19
+        // after a Windows font lookup failed). Show one box at a time and only
+        // log repeats while it is open.
+        if (_showingUnhandledError)
+        {
+            _suppressedUnhandledErrors++;
+            if (_suppressedUnhandledErrors <= 3)
+            {
+                _services?.Logger.Error("Unhandled UI exception (repeat while the error message was open).", e.Exception);
+            }
+            return;
+        }
+
+        _services?.Logger.Error("Unhandled UI exception.", e.Exception);
+        _showingUnhandledError = true;
+        _suppressedUnhandledErrors = 0;
+        try
+        {
+            MessageBox.Show(
+                $"An unexpected error occurred.\n\n{e.Exception.Message}\n\n" +
+                "The error was recorded in the application log. Check Recovery before repeating an interrupted transaction.",
+                "Equipment Tracking Platform",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+        finally
+        {
+            if (_suppressedUnhandledErrors > 3)
+            {
+                _services?.Logger.Warning(
+                    $"{_suppressedUnhandledErrors} further unhandled UI exception(s) occurred while the error message was open.");
+            }
+            _showingUnhandledError = false;
+        }
     }
+
+    private bool _showingUnhandledError;
+    private int _suppressedUnhandledErrors;
 
     private void OnUnhandledException(object sender, UnhandledExceptionEventArgs e)
     {
