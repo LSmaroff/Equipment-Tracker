@@ -4,7 +4,9 @@ Start with [../AGENTS.md](../AGENTS.md), then read [PROJECT_STATUS.md](PROJECT_S
 
 ## Published baseline
 
-Current verified build: **0.9.13-alpha.1 / MSI 0.9.13**, 221 tests, published as `v0.9.13-alpha.1` (2026-12-09). Field-incident fixes: startup relink of moved 1297s (signed files only on SHA-256 match, audited), persistent failed-backup banner, backup temp-file cleanup, single unhandled-error box, OneDrive-tagged local files accepted by backup, new startup checks, and CAC certificates read directly from the card (PIV) instead of the Windows smart-card cache. CAC reads use `PivCardReader` first; the CSP path is a fallback and a logged cross-check. Not verified on real CAC hardware.
+Current verified build: **0.9.14-alpha.1 / MSI 0.9.14**, 222 tests, published as `v0.9.14-alpha.1` (2026-12-17). Adds red required-field stars on the eight required New intake fields (duty phone star 10% larger) (`RequiredMarkStyle`/`RequiredMarkLargeStyle` Runs; the phone label pins LineHeight so its box stays aligned).
+
+Previous build: **0.9.13-alpha.1 / MSI 0.9.13**, 221 tests, published as `v0.9.13-alpha.1` (2026-12-09). Field-incident fixes: startup relink of moved 1297s (signed files only on SHA-256 match, audited), persistent failed-backup banner, backup temp-file cleanup, single unhandled-error box, OneDrive-tagged local files accepted by backup, new startup checks, and CAC certificates read directly from the card (PIV) instead of the Windows smart-card cache. CAC reads use `PivCardReader` first; the CSP path is a fallback and a logged cross-check. Not verified on real CAC hardware.
 
 Previous build: **0.9.12-alpha.1 / MSI 0.9.12**, 197 tests, published as `v0.9.12-alpha.1` (2026-10-24). UI redesign: queue-first Dashboard/Equipment status with a side panel, bar list instead of pie chart, left-hand keymap with old keys as aliases. The PieChart control and `MainWindowViewModel.PageTitle` remain in source but are unused.
 

@@ -1,4 +1,18 @@
-# Validation report — 0.9.13-alpha.1
+# Validation report — 0.9.14-alpha.1
+
+## Windows release gate verified for 0.9.14 — 2026-12-17
+
+The canonical release gate passed with exit code 0: 222 tests passed, 0 failed, 0 skipped; validation, both dependency audits, offline-runtime review, both publish modes, and MSI creation passed. Full output: `artifacts/validation/release-0.9.14-gate.log`.
+
+Application `0.9.14-alpha.1`, file/assembly `0.9.14.1` / `0.9.14.0`, MSI `0.9.14`, schema 6. Manifest created `2026-12-17T17:01:46.0416277-07:00`, `UNSIGNED SYNTHETIC-DATA PILOT ONLY`.
+
+- EXE: 70,422,393 bytes; SHA-256 `cdaf2d51bd75e9b95f6ed7a98bdb0017578bb686626acd48f88f5e0463cc0ccb`.
+- MSI: 58,302,118 bytes; SHA-256 `40dc81349b40d6a1f176e28cd51d55ae831584548057d126e69180f4253daece`.
+- Manifest: SHA-256 `e3ede73a44257f1dd2d367e55d64bfea0d8e54b0a517f0ea7bad78c125964a86`.
+
+`RequiredFieldMarkerTests` renders the real New intake view off-screen and checks which labels carry a star, its color, its size (13, phone 14.3), and that the phone box stays aligned with its row (this check fails without the line-height fix). Not verified: the packaged app on the fielded laptop.
+
+Publication authorized by the user on 2026-12-17 as GitHub pre-release `v0.9.14-alpha.1`.
 
 ## Windows release gate verified for 0.9.13 — 2026-12-09
 

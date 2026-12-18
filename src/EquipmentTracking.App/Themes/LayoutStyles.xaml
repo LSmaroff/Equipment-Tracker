@@ -137,6 +137,19 @@
         <Setter Property="Margin" Value="0,0,0,6" />
     </Style>
 
+    <!-- Red star after a required field's label. Size matches FieldLabelStyle (13). -->
+    <Style x:Key="RequiredMarkStyle" TargetType="Run">
+        <Setter Property="Text" Value=" *" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+    </Style>
+
+    <!-- Duty phone's star is 10% larger than the others (13 x 1.1). -->
+    <Style x:Key="RequiredMarkLargeStyle" TargetType="Run" BasedOn="{StaticResource RequiredMarkStyle}">
+        <Setter Property="FontSize" Value="14.3" />
+    </Style>
+
     <Style x:Key="NumericKpiStyle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI" />
         <Setter Property="FontSize" Value="22" />

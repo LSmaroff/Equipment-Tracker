@@ -148,7 +148,7 @@ public sealed class MainWindowViewModel : ObservableObject
                 .InformationalVersion;
 
             return string.IsNullOrWhiteSpace(informationalVersion)
-                ? assembly.GetName().Version?.ToString(3) ?? "0.9.13-alpha.1"
+                ? assembly.GetName().Version?.ToString(3) ?? "0.9.14-alpha.1"
                 : informationalVersion.Split('+')[0];
         }
     }

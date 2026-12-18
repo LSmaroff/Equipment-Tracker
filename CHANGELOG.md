@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.14-alpha.1 (required-field markers)
+
+MSI version 0.9.14 (upgrades 0.9.13 and earlier); schema remains 6; 222 tests. Includes everything in 0.9.13.
+
+### Changed
+- New intake marks every required field with a red star: part number, serial number, technician name and grade, first name, last name, duty phone, organization, and ticket number. The duty phone star is 10% larger (14.3 vs 13). Hovering a required label shows "Required". Optional fields (CAC certificate, rank, middle initial, model name, asset tag) have no star.
+
 ## 0.9.13-alpha.1 (field-incident fixes)
 
 MSI version 0.9.13 (upgrades 0.9.12 and earlier); schema remains 6; 221 tests. Found on a fielded laptop where OneDrive silently moved Documents and scheduled backups had failed unnoticed since August.

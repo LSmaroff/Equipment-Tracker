@@ -346,9 +346,9 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="#" Style="{StaticResource FieldLabelStyle}" HorizontalAlignment="Center" />
                         <TextBlock Grid.Column="1" Text="Scan value" Style="{StaticResource FieldLabelStyle}" />
-                        <TextBlock Grid.Column="2" Text="Part number" Style="{StaticResource FieldLabelStyle}" />
+                        <TextBlock Grid.Column="2" Style="{StaticResource FieldLabelStyle}" ToolTip="Required"><Run Text="Part number" /><Run Style="{StaticResource RequiredMarkStyle}" /></TextBlock>
                         <TextBlock Grid.Column="3" Text="Model name" Style="{StaticResource FieldLabelStyle}" />
-                        <TextBlock Grid.Column="4" Text="Serial number" Style="{StaticResource FieldLabelStyle}" />
+                        <TextBlock Grid.Column="4" Style="{StaticResource FieldLabelStyle}" ToolTip="Required"><Run Text="Serial number" /><Run Style="{StaticResource RequiredMarkStyle}" /></TextBlock>
                         <TextBlock Grid.Column="5" Text="Asset tag" Style="{StaticResource FieldLabelStyle}" />
                         <TextBlock Grid.Column="6" Text="Action" Style="{StaticResource FieldLabelStyle}" />
                     </Grid>
@@ -562,7 +562,7 @@
                                       automation:AutomationProperties.Name="Customer CAC certificate" />
                         </StackPanel>
                         <StackPanel Grid.Column="2">
-                            <TextBlock Text="Technician name and grade" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBlock Style="{StaticResource FieldLabelStyle}" ToolTip="Required"><Run Text="Technician name and grade" /><Run Style="{StaticResource RequiredMarkStyle}" /></TextBlock>
                             <ComboBox ItemsSource="{Binding TechnicianSuggestions}"
                                       Text="{Binding Technician, UpdateSourceTrigger=PropertyChanged}"
                                       IsEditable="True"
@@ -597,7 +597,7 @@
                                       automation:AutomationProperties.Name="Customer rank" />
                         </StackPanel>
                         <StackPanel Grid.Column="2">
-                            <TextBlock Text="First name" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBlock Style="{StaticResource FieldLabelStyle}" ToolTip="Required"><Run Text="First name" /><Run Style="{StaticResource RequiredMarkStyle}" /></TextBlock>
                             <TextBox Text="{Binding FirstName, UpdateSourceTrigger=PropertyChanged}"
                                      MaxLength="80"
                                      automation:AutomationProperties.Name="Customer first name" />
@@ -609,13 +609,13 @@
                                      automation:AutomationProperties.Name="Customer middle initial" />
                         </StackPanel>
                         <StackPanel Grid.Column="6">
-                            <TextBlock Text="Last name" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBlock Style="{StaticResource FieldLabelStyle}" ToolTip="Required"><Run Text="Last name" /><Run Style="{StaticResource RequiredMarkStyle}" /></TextBlock>
                             <TextBox Text="{Binding LastName, UpdateSourceTrigger=PropertyChanged}"
                                      MaxLength="80"
                                      automation:AutomationProperties.Name="Customer last name" />
                         </StackPanel>
                         <StackPanel Grid.Column="8">
-                            <TextBlock Text="Duty phone" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBlock Style="{StaticResource FieldLabelStyle}" ToolTip="Required" LineStackingStrategy="BlockLineHeight" LineHeight="17.29"><Run Text="Duty phone" /><Run Style="{StaticResource RequiredMarkLargeStyle}" /></TextBlock>
                             <TextBox Text="{Binding PhoneNumber, UpdateSourceTrigger=PropertyChanged}"
                                      MaxLength="40"
                                      automation:AutomationProperties.Name="Duty phone" />
@@ -629,13 +629,13 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <StackPanel>
-                            <TextBlock Text="Organization" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBlock Style="{StaticResource FieldLabelStyle}" ToolTip="Required"><Run Text="Organization" /><Run Style="{StaticResource RequiredMarkStyle}" /></TextBlock>
                             <ComboBox ItemsSource="{Binding Organizations}"
                                       SelectedItem="{Binding SelectedOrganization}"
                                       automation:AutomationProperties.Name="Organization" />
                         </StackPanel>
                         <StackPanel Grid.Column="2">
-                            <TextBlock Text="Ticket number" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBlock Style="{StaticResource FieldLabelStyle}" ToolTip="Required"><Run Text="Ticket number" /><Run Style="{StaticResource RequiredMarkStyle}" /></TextBlock>
                             <TextBox Text="{Binding TicketNumber, UpdateSourceTrigger=PropertyChanged}"
                                      MaxLength="80"
                                      automation:AutomationProperties.Name="Ticket number" />
